@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>LOCKER MEMO（ロッカーメモ）公式ポータル ｜ 鍵付き＆日常ランチャーメモ</title>
+<meta name="description" content="普段使いの日常メモと、AES-GCM 256bit暗号化＋自動ロックで守られる鍵付き秘密ロッカーを1つで管理！フォルダ×ピン留め×ID/パスワード管理×合言葉クラウド同期完備の無料ランチャー型メモアプリ。">
+<meta property="og:type" content="website">
+<meta property="og:title" content="LOCKER MEMO（ロッカーメモ）公式紹介サイト">
+<meta property="og:description" content="日常のメモも秘密のID・パスワードも、これ1つでスマートに保管。完全無料・広告ゼロ・AES-GCM暗号化対応！">
+<meta name="theme-color" content="#0b0f19">
+<link rel="icon" type="image/png" href="locker-memo-icon-1024x1024.png">
+<link rel="apple-touch-icon" href="locker-memo-icon-1024x1024.png">
+<style>
+  :root {
+    --bg-dark: #0b0f19;
+    --bg-card: rgba(19, 26, 42, 0.88);
+    --border-color: rgba(56, 189, 248, 0.3);
+    --cyan: #38bdf8;
+    --indigo: #818cf8;
+    --gold: #fbbf24;
+    --emerald: #34d399;
+    --text-primary: #f8fafc;
+    --text-secondary: #cbd5e1;
+    --text-muted: #94a3b8;
+    --font-sans: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Hiragino Sans", "BIZ UDPGothic", "Meiryo", sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: var(--font-sans);
+    background-color: var(--bg-dark);
+    color: var(--text-primary);
+    line-height: 1.65;
+    overflow-x: hidden;
+    position: relative;
+    background-image:
+      radial-gradient(circle at 18% 15%, rgba(56, 189, 248, 0.16) 0%, transparent 45%),
+      radial-gradient(circle at 82% 45%, rgba(129, 140, 248, 0.16) 0%, transparent 45%),
+      radial-gradient(circle at 50% 90%, rgba(251, 191, 36, 0.1) 0%, transparent 50%);
+    background-attachment: fixed;
+  }
+
+  .container {
+    width: 100%;
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 0 20px;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* 🌟 ナビバー */
+  .navbar {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    background: rgba(11, 15, 25, 0.9);
+    border-bottom: 1px solid var(--border-color);
+  }
+
+  .nav-inner {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 0;
+    gap: 10px;
+  }
+
+  .nav-left { display: flex; align-items: center; gap: 10px; }
+
+  .btn-back-portal {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    background: rgba(56, 189, 248, 0.14);
+    border: 1px solid rgba(56, 189, 248, 0.45);
+    color: #7dd3fc;
+    text-decoration: none;
+    padding: 5px 10px;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 800;
+    white-space: nowrap;
+    transition: all 0.2s;
+  }
+  .btn-back-portal:hover { background: rgba(56, 189, 248, 0.25); color: #fff; }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    text-decoration: none;
+    color: var(--text-primary);
+    font-weight: 900;
+    font-size: 1.05rem;
+  }
+
+  .brand-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    box-shadow: 0 0 14px rgba(56, 189, 248, 0.45);
+    object-fit: cover;
+  }
+
+  .brand-text {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: linear-gradient(135deg, #f8fafc 0%, #38bdf8 55%, #fbbf24 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .brand-badge {
+    display: inline-block;
+    background: linear-gradient(135deg, #0284c7, #6366f1);
+    color: #fff;
+    -webkit-text-fill-color: #fff;
+    font-size: 0.68rem;
+    padding: 2px 7px;
+    border-radius: 999px;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+  }
+
+  .nav-links {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    list-style: none;
+  }
+  .nav-links a {
+    color: var(--text-secondary);
+    text-decoration: none;
+    font-size: 0.88rem;
+    font-weight: 700;
+    transition: color 0.2s;
+  }
+  .nav-links a:hover { color: #fff; }
+
+  .btn-nav-play {
+    background: linear-gradient(135deg, #0284c7, #6366f1);
+    color: #fff !important;
+    padding: 8px 16px;
+    border-radius: 999px;
+    font-weight: 900 !important;
+    box-shadow: 0 4px 14px rgba(56, 189, 248, 0.35);
+    text-decoration: none;
+  }
+
+  .mobile-quick-nav {
+    display: none;
+    gap: 8px;
+    overflow-x: auto;
+    padding: 8px 20px 10px;
+    border-top: 1px solid rgba(56, 189, 248, 0.14);
+    scrollbar-width: none;
+  }
+  .mobile-quick-nav::-webkit-scrollbar { display: none; }
+  .mobile-quick-nav a {
+    flex-shrink: 0;
+    background: rgba(19, 26, 42, 0.85);
+    border: 1px solid var(--border-color);
+    color: var(--text-secondary);
+    text-decoration: none;
+    padding: 5px 12px;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 800;
+  }
+
+  /* 🚀 ヒーロー */
+  .hero { padding: 56px 0 64px; }
+  .hero-grid {
+    display: grid;
+    grid-template-columns: 1.12fr 0.88fr;
+    gap: 44px;
+    align-items: center;
+  }
+
+  .hero-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(56, 189, 248, 0.14);
+    border: 1px solid rgba(56, 189, 248, 0.4);
+    color: #7dd3fc;
+    padding: 6px 14px;
+    border-radius: 999px;
+    font-size: 0.8rem;
+    font-weight: 800;
+    margin-bottom: 18px;
+  }
+
+  .hero h1 {
+    font-size: clamp(2rem, 4.4vw, 3.2rem);
+    font-weight: 900;
+    line-height: 1.18;
+    margin-bottom: 18px;
+  }
+
+  .hero h1 .hl {
+    background: linear-gradient(90deg, #38bdf8, #a5b4fc, #fbbf24);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .hero-desc {
+    font-size: 1.02rem;
+    color: var(--text-secondary);
+    margin-bottom: 26px;
+    max-width: 560px;
+  }
+
+  .hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 28px;
+  }
+
+  .btn-primary {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: linear-gradient(135deg, #0284c7, #6366f1);
+    color: #fff;
+    text-decoration: none;
+    font-weight: 900;
+    font-size: 1rem;
+    padding: 14px 28px;
+    border-radius: 14px;
+    box-shadow: 0 8px 24px rgba(56, 189, 248, 0.35);
+    transition: transform 0.2s;
+  }
+  .btn-primary:hover { transform: translateY(-2px); }
+
+  .btn-secondary {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(19, 26, 42, 0.85);
+    border: 1px solid var(--border-color);
+    color: var(--text-primary);
+    text-decoration: none;
+    font-weight: 800;
+    font-size: 0.96rem;
+    padding: 14px 22px;
+    border-radius: 14px;
+  }
+
+  .hero-stats {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    background: rgba(19, 26, 42, 0.82);
+    border: 1px solid var(--border-color);
+    border-radius: 18px;
+    padding: 14px 16px;
+  }
+  .stat-item strong { display: block; font-size: 1.2rem; font-weight: 900; color: var(--gold); }
+  .stat-item span { font-size: 0.72rem; color: var(--text-secondary); font-weight: 700; }
+
+  .hero-visual-card {
+    background: linear-gradient(145deg, rgba(27, 36, 56, 0.94), rgba(11, 15, 25, 0.96));
+    border: 1px solid rgba(56, 189, 248, 0.38);
+    border-radius: 26px;
+    padding: 28px;
+    text-align: center;
+    box-shadow: 0 22px 55px rgba(0, 0, 0, 0.55);
+  }
+
+  .hero-icon-big {
+    width: 148px;
+    height: 148px;
+    border-radius: 34px;
+    box-shadow: 0 14px 36px rgba(56, 189, 248, 0.35);
+    margin: 0 auto 18px;
+    display: block;
+  }
+
+  .hero-mini-pills {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 14px;
+  }
+  .mini-pill {
+    background: rgba(56, 189, 248, 0.14);
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    color: #bae6fd;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 0.74rem;
+    font-weight: 800;
+  }
+
+  /* 共通セクション */
+  .section-wrap { padding: 54px 0; }
+  .section-head { text-align: center; margin-bottom: 34px; }
+  .section-badge {
+    display: inline-block;
+    background: rgba(56, 189, 248, 0.14);
+    border: 1px solid rgba(56, 189, 248, 0.38);
+    color: var(--cyan);
+    font-size: 0.72rem;
+    font-weight: 900;
+    padding: 4px 12px;
+    border-radius: 999px;
+    letter-spacing: 0.08em;
+    margin-bottom: 10px;
+  }
+  .section-title { font-size: clamp(1.5rem, 3.2vw, 2.2rem); font-weight: 900; margin-bottom: 10px; }
+  .section-desc { color: var(--text-secondary); font-size: 0.94rem; max-width: 680px; margin: 0 auto; }
+
+  /* 🔐 2エリア紹介 */
+  .areas-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 20px;
+  }
+  .area-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: 22px;
+    padding: 26px;
+  }
+  .area-card.locked { border-color: rgba(251, 191, 36, 0.45); }
+  .area-card h3 { font-size: 1.2rem; font-weight: 900; margin-bottom: 10px; }
+  .area-card p { font-size: 0.9rem; color: var(--text-secondary); margin-bottom: 12px; }
+  .area-list { list-style: none; display: flex; flex-direction: column; gap: 6px; font-size: 0.84rem; color: var(--text-muted); }
+  .area-list li::before { content: '✔ '; color: var(--cyan); font-weight: 900; }
+  .area-card.locked .area-list li::before { color: var(--gold); }
+
+  /* ⚙️ 機能カード */
+  .feat-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 16px;
+  }
+  .feat-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: 18px;
+    padding: 20px;
+  }
+  .feat-card h4 { font-size: 1.02rem; font-weight: 900; margin-bottom: 6px; color: #7dd3fc; }
+  .feat-card p { font-size: 0.85rem; color: var(--text-secondary); }
+
+  /* ❓ FAQ */
+  .faq-list { max-width: 780px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+  .faq-item {
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: 16px;
+    overflow: hidden;
+  }
+  .faq-q {
+    padding: 16px 20px;
+    font-weight: 800;
+    font-size: 0.96rem;
+    cursor: pointer;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .faq-a {
+    display: none;
+    padding: 0 20px 16px;
+    font-size: 0.88rem;
+    color: var(--text-secondary);
+  }
+  .faq-item.open .faq-a { display: block; }
+
+  /* 🏁 下部CTA */
+  .cta-box {
+    background: linear-gradient(135deg, rgba(2, 132, 199, 0.24), rgba(99, 102, 241, 0.24));
+    border: 1px solid rgba(56, 189, 248, 0.42);
+    border-radius: 26px;
+    padding: 40px 24px;
+    text-align: center;
+  }
+  .cta-box h2 { font-size: 1.7rem; font-weight: 900; margin-bottom: 10px; }
+  .cta-box p { color: var(--text-secondary); font-size: 0.94rem; margin-bottom: 22px; }
+
+  .footer {
+    border-top: 1px solid var(--border-color);
+    padding: 28px 0 40px;
+    text-align: center;
+    color: var(--text-muted);
+    font-size: 0.82rem;
+  }
+  .footer-links { display: flex; justify-content: center; flex-wrap: wrap; gap: 18px; margin: 10px 0; }
+  .footer-links a { color: var(--text-secondary); text-decoration: none; font-weight: 700; }
+
+  @media (max-width: 860px) {
+    .hero-grid { grid-template-columns: 1fr; }
+    .hero-stats { grid-template-columns: repeat(2, 1fr); }
+    .nav-links { display: none; }
+    .mobile-quick-nav { display: flex; }
+  }
+</style>
+</head>
+<body>
+
+<header class="navbar">
+  <div class="container nav-inner">
+    <div class="nav-left">
+      <a href="#" onclick="openLogicaPortal(); return false;" class="btn-back-portal">🏠 ポータルへ</a>
+      <a href="#" class="brand">
+        <img id="navLockerIcon" class="brand-icon" src="locker-memo-icon-1024x1024.png" onerror="this.onerror=null;this.src=createLockerMemoIconDataUrl();" alt="LOCKER MEMO">
+        <span class="brand-text">LOCKER MEMO <span class="brand-badge">Ver 1.0</span></span>
+      </a>
+    </div>
+    <ul class="nav-links">
+      <li><a href="#areas">2エリア構成</a></li>
+      <li><a href="#features">安心＆便利機能</a></li>
+      <li><a href="#faq">よくある質問</a></li>
+      <li><a href="index.html" class="btn-nav-play">🔐 今すぐ使う</a></li>
+    </ul>
+  </div>
+  <nav class="mobile-quick-nav" aria-label="クイックナビ">
+    <a href="#areas">🔐 2エリア構成</a>
+    <a href="#features">🛡️ 暗号＆同期</a>
+    <a href="#faq">❓ FAQ</a>
+    <a href="index.html">🔐 起動する</a>
+  </nav>
+</header>
+
+<main>
+  <!-- 🚀 ヒーロー -->
+  <section class="hero">
+    <div class="container hero-grid">
+      <div>
+        <div class="hero-eyebrow">🔐 AES-GCM 256bit暗号化 × ランチャー型便利メモ</div>
+        <h1>日常メモも秘密の鍵も、<br><span class="hl">スマートロッカーに保管！</span></h1>
+        <p class="hero-desc">
+          普段すぐ開ける<strong>「日常メモ」</strong>と、マスターパスワードで守られた<strong>「鍵付きロッカー」</strong>を1つで管理！
+          フォルダ整理・📌ピン留め・ID/パスワードの伏せ字＆1タップコピー・自動ロック・合言葉クラウド同期まで揃った無料メモアプリです。
+        </p>
+        <div class="hero-actions">
+          <a href="index.html" class="btn-primary">🔐 LOCKER MEMO を開く ➔</a>
+          <a href="#areas" class="btn-secondary">📂 仕組みを見る</a>
+        </div>
+        <div class="hero-stats">
+          <div class="stat-item"><strong>256bit</strong><span>AES-GCM暗号化</span></div>
+          <div class="stat-item"><strong>自動🔒</strong><span>切替・終了時ロック</span></div>
+          <div class="stat-item"><strong>2階層</strong><span>フォルダ×メモ整理</span></div>
+          <div class="stat-item"><strong>広告0</strong><span>完全無料・PWA対応</span></div>
+        </div>
+      </div>
+
+      <div class="hero-visual-card">
+        <img id="heroLockerIcon" class="hero-icon-big" src="locker-memo-icon-1024x1024.png" onerror="this.onerror=null;this.src=createLockerMemoIconDataUrl();" alt="LOCKER MEMO アイコン">
+        <h2 style="font-size:1.3rem; font-weight:900; color:#bae6fd;">LOCKER MEMO</h2>
+        <p style="font-size:0.86rem; color:var(--text-secondary); margin-top:6px;">
+          大事なID・パスワードや秘密の記録は、<br>ロッカーの中にしっかり施錠して安心管理！
+        </p>
+        <div class="hero-mini-pills">
+          <span class="mini-pill">🆓 完全無料</span>
+          <span class="mini-pill">🔐 自動ロック</span>
+          <span class="mini-pill">☁️ 合言葉同期</span>
+          <span class="mini-pill">📱 PWA対応</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 🔐 2エリア構成 -->
+  <section id="areas" class="container section-wrap">
+    <div class="section-head">
+      <span class="section-badge">TWO AREAS IN ONE</span>
+      <h2 class="section-title">用途で使い分けられる 2つのエリア</h2>
+      <p class="section-desc">日常のちょっとしたメモはサッと開き、見られたくない情報だけはロッカーで鉄壁ガード！</p>
+    </div>
+
+    <div class="areas-grid">
+      <div class="area-card">
+        <h3 style="color:#7dd3fc;">📝 ① 日常ランチャーメモ（普通エリア）</h3>
+        <p>買い物リスト・勉強メモ・よく使うリンクやアイデアなど、すぐにサッと見返したいメモをフォルダごとに整理。</p>
+        <ul class="area-list">
+          <li>フォルダ → ドキュメントの2階層ランチャーUI</li>
+          <li>絵文字アイコン設定＆📌ピン留めで先頭固定</li>
+          <li>キーワード検索ですぐに目的のメモへアクセス</li>
+        </ul>
+      </div>
+
+      <div class="area-card locked">
+        <h3 style="color:#fde047;">🔐 ② 鍵付き秘密ロッカー（暗号化エリア）</h3>
+        <p>マスターパスワードを入力したときだけ開く専用エリア。ID・パスワードや大事なメモをブラウザ内で丸ごと暗号化！</p>
+        <ul class="area-list">
+          <li>PBKDF2 (200,000回) + AES-GCM (256bit) 暗号化</li>
+          <li>ID/パスワード登録欄（伏せ字切替＆ワンタップコピー）</li>
+          <li>別タブ・別アプリ・普通メモへ切替時に自動で即ロック</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ⚙️ 機能紹介 -->
+  <section id="features" class="container section-wrap">
+    <div class="section-head">
+      <span class="section-badge">SECURITY &amp; SYNC</span>
+      <h2 class="section-title">毎日安心して使える充実のサポート</h2>
+    </div>
+    <div class="feat-grid">
+      <div class="feat-card"><h4>☁️ 合言葉クラウド同期</h4><p>同じ合言葉を設定するだけで、スマホとPCなど複数端末間で暗号化データをリアルタイム同期できます。</p></div>
+      <div class="feat-card"><h4>💾 JSONバックアップ</h4><p>いつでもファイルとしてJSON書き出し＆読み込み復元が可能。機種変更時もデータを丸ごと移行できます。</p></div>
+      <div class="feat-card"><h4>🔑 パスワード変更＆ヒント</h4><p>マスターパスワードの変更（全データ再暗号化）やパスワードヒント設定にも対応しています。</p></div>
+      <div class="feat-card"><h4>📱 ホーム画面追加＆🔄更新</h4><p>iPhone/Androidのホーム画面追加（PWA）に対応。キャッシュ回避の「🔄 更新」ボタンも完備。</p></div>
+    </div>
+  </section>
+
+  <!-- ❓ FAQ -->
+  <section id="faq" class="container section-wrap">
+    <div class="section-head">
+      <span class="section-badge">FAQ</span>
+      <h2 class="section-title">よくある質問</h2>
+    </div>
+    <div class="faq-list">
+      <div class="faq-item">
+        <div class="faq-q" onclick="toggleFaq(this)"><span>Q. 鍵付きメモの安全性はどうなっていますか？</span><span>＋</span></div>
+        <div class="faq-a">A. ブラウザ標準の Web Crypto API（PBKDF2 200,000回 + AES-GCM 256bit）で端末内で暗号化されてから保存・同期されるため、マスターパスワードなしでは解読できません。</div>
+      </div>
+      <div class="faq-item">
+        <div class="faq-q" onclick="toggleFaq(this)"><span>Q. 鍵を閉め忘れて他の画面に移ったらどうなりますか？</span><span>＋</span></div>
+        <div class="faq-a">A. アプリを閉じたとき・別タブや別アプリに切り替えたとき・普通メモへ切り替えた瞬間に自動でロックがかかるので安心です。</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 🏁 CTA -->
+  <section class="container section-wrap">
+    <div class="cta-box">
+      <h2>大事なメモを、安全＆スマートに管理しよう！</h2>
+      <p>完全無料・広告ゼロ・登録不要。ブラウザから今すぐ『LOCKER MEMO』を使えます。</p>
+      <a href="index.html" class="btn-primary">🔐 LOCKER MEMO を起動する ➔</a>
+    </div>
+  </section>
+</main>
+
+<footer class="footer">
+  <div class="container">
+    <div style="font-weight:900; color:#f8fafc;">LOCKER MEMO ｜ 鍵付き＆日常ランチャーメモ</div>
+    <div class="footer-links">
+      <a href="#" onclick="openLogicaPortal(); return false;">🏠 ポータルへ戻る</a>
+      <a href="#areas">2エリア構成</a>
+      <a href="#features">暗号＆同期</a>
+      <a href="index.html">アプリを起動</a>
+    </div>
+    <div>&copy; 2026 LOGICA Project. All Rights Reserved.</div>
+  </div>
+</footer>
+
+<script>
+/* 🔐 LOCKER MEMO 公式アイコン生成（icon.html 案Aフォールバック） */
+function createLockerMemoIconDataUrl() {
+  const c = document.createElement('canvas');
+  c.width = 512; c.height = 512;
+  const ctx = c.getContext('2d');
+  ctx.scale(0.5, 0.5);
+  const W = 1024, H = 1024, R = 224;
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(R, 0); ctx.lineTo(W - R, 0); ctx.quadraticCurveTo(W, 0, W, R);
+  ctx.lineTo(W, H - R); ctx.quadraticCurveTo(W, H, W - R, H);
+  ctx.lineTo(R, H); ctx.quadraticCurveTo(0, H, 0, H - R);
+  ctx.lineTo(0, R); ctx.quadraticCurveTo(0, 0, R, 0);
+  ctx.closePath(); ctx.clip();
+
+  const bgGrad = ctx.createLinearGradient(0, 0, W, H);
+  bgGrad.addColorStop(0.0, '#0b0f19'); bgGrad.addColorStop(0.5, '#131c36'); bgGrad.addColorStop(1.0, '#1e1b4b');
+  ctx.fillStyle = bgGrad; ctx.fillRect(0, 0, W, H);
+
+  // ロッカー扉
+  const dx = 192, dy = 148, dw = 640, dh = 728;
+  const strokeGrad = ctx.createLinearGradient(dx, dy, dx + dw, dy + dh);
+  strokeGrad.addColorStop(0.0, '#38bdf8'); strokeGrad.addColorStop(0.5, '#60a5fa'); strokeGrad.addColorStop(1.0, '#a855f7');
+  ctx.beginPath(); ctx.roundRect(dx, dy, dw, dh, 84);
+  ctx.fillStyle = '#0f172a'; ctx.fill();
+  ctx.strokeStyle = strokeGrad; ctx.lineWidth = 14; ctx.stroke();
+
+  // 通気スリット3本
+  ctx.fillStyle = '#0e7490';
+  [210, 250, 290].forEach(sy => {
+    ctx.beginPath(); ctx.roundRect(dx + 115, sy, dw - 230, 18, 9); ctx.fill();
+  });
+
+  // 右側の取っ手
+  ctx.beginPath(); ctx.roundRect(dx + dw - 76, 465, 22, 108, 11);
+  ctx.fillStyle = '#38bdf8'; ctx.fill();
+
+  // 南京錠ツル
+  ctx.beginPath();
+  ctx.arc(512, 520, 92, Math.PI, 0, false);
+  ctx.lineTo(604, 575); ctx.moveTo(420, 520); ctx.lineTo(420, 575);
+  ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 42; ctx.lineCap = 'round'; ctx.stroke();
+
+  // 南京錠本体
+  const lockGrad = ctx.createLinearGradient(356, 545, 668, 795);
+  lockGrad.addColorStop(0.0, '#fef08a'); lockGrad.addColorStop(0.5, '#fbbf24'); lockGrad.addColorStop(1.0, '#d97706');
+  ctx.beginPath(); ctx.roundRect(356, 545, 312, 250, 48);
+  ctx.fillStyle = lockGrad; ctx.fill();
+  ctx.strokeStyle = '#fffbeb'; ctx.lineWidth = 6; ctx.stroke();
+
+  // 鍵穴
+  ctx.beginPath(); ctx.arc(512, 650, 26, 0, Math.PI * 2); ctx.fillStyle = '#0f172a'; ctx.fill();
+  ctx.beginPath(); ctx.moveTo(498, 662); ctx.lineTo(526, 662); ctx.lineTo(534, 725); ctx.lineTo(490, 725); ctx.closePath();
+  ctx.fillStyle = '#0f172a'; ctx.fill();
+
+  // キラキラ
+  [[140, 165, 20, '#38bdf8'], [875, 195, 22, '#fbbf24'], [880, 860, 18, '#a855f7']].forEach(([cx, cy, r, col]) => {
+    ctx.save(); ctx.translate(cx, cy); ctx.fillStyle = col;
+    ctx.beginPath(); ctx.moveTo(0, -r); ctx.quadraticCurveTo(0, 0, r, 0);
+    ctx.quadraticCurveTo(0, 0, 0, r); ctx.quadraticCurveTo(0, 0, -r, 0);
+    ctx.quadraticCurveTo(0, 0, 0, -r); ctx.fill(); ctx.restore();
+  });
+
+  ctx.restore();
+  return c.toDataURL('image/png');
+}
+
+function toggleFaq(el) { el.parentElement.classList.toggle('open'); }
+
+function openLogicaPortal() {
+  const isLocal = window.location.protocol === 'file:' || window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+  window.location.href = isLocal ? '../ロジカ・ポータル/index.html' : 'https://bio-labo.github.io/';
+}
+</script>
+</body>
+</html>
