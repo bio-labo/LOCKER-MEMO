@@ -1,0 +1,2481 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://apis.google.com; style-src 'self' 'unsafe-inline'; connect-src https://*.googleapis.com https://*.firebaseio.com https://firestore.googleapis.com wss://*.firebaseio.com; img-src 'self' data: blob:; font-src 'self' data:; base-uri 'none'; form-action 'none';" />
+  <meta name="referrer" content="no-referrer" />
+  <meta name="theme-color" content="#080d18" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="LOCKER MEMO" />
+  <title>LOCKER MEMO - 鍵付き＆日常ランチャーメモ</title>
+  <link id="appFavicon" rel="icon" type="image/png" href="locker-memo-icon-1024x1024.png" />
+  <link id="appleTouchIcon" rel="apple-touch-icon" sizes="180x180" href="locker-memo-icon-1024x1024.png" />
+  <link rel="apple-touch-icon-precomposed" href="locker-memo-icon-1024x1024.png" />
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+  <style>
+    :root {
+      --bg-deep: #080d18;
+      --bg-card: rgba(15, 23, 42, 0.88);
+      --bg-soft: rgba(30, 41, 59, 0.65);
+      --border: rgba(255, 255, 255, 0.11);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --cyan: #22d3ee;
+      --blue: #3b82f6;
+      --purple: #a855f7;
+      --gold: #f59e0b;
+      --green: #10b981;
+      --red: #ef4444;
+      --radius: 16px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: "Segoe UI", "Hiragino Kaku Gothic ProN", "Yu Gothic", system-ui, sans-serif;
+      background:
+        radial-gradient(circle at 12% 10%, rgba(34, 211, 238, 0.12), transparent 40%),
+        radial-gradient(circle at 88% 85%, rgba(168, 85, 247, 0.14), transparent 44%),
+        var(--bg-deep);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.55;
+      overflow-x: hidden;
+      padding-bottom: env(safe-area-inset-bottom, 20px);
+    }
+
+    .hidden { display: none !important; }
+
+    .app-wrap {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 14px 16px 64px;
+    }
+
+    /* 共通パーツ */
+    .card {
+      background: var(--bg-card);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+    }
+
+    .btn {
+      border: none;
+      border-radius: 11px;
+      padding: 10px 15px;
+      min-height: 42px;
+      font-weight: 700;
+      font-size: 0.88rem;
+      cursor: pointer;
+      color: #fff;
+      transition: transform 0.12s, opacity 0.18s, filter 0.18s;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    .btn:hover { filter: brightness(1.08); }
+    .btn:active { transform: scale(0.97); }
+    .btn:disabled { opacity: 0.48; cursor: not-allowed; }
+    .btn-cyan { background: linear-gradient(135deg, #0284c7, #06b6d4); }
+    .btn-purple { background: linear-gradient(135deg, #7c3aed, #a855f7); }
+    .btn-gold { background: linear-gradient(135deg, #d97706, #f59e0b); color: #0f172a; }
+    .btn-green { background: linear-gradient(135deg, #059669, #10b981); }
+    .btn-ghost {
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.16);
+      border: 1px solid rgba(239, 68, 68, 0.42);
+      color: #fca5a5;
+    }
+    .btn-sm {
+      min-height: 34px;
+      padding: 6px 11px;
+      font-size: 0.78rem;
+      border-radius: 9px;
+    }
+
+    .inp, .textarea {
+      width: 100%;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 10px;
+      padding: 11px 13px;
+      color: var(--text);
+      font-size: 0.94rem;
+      font-family: inherit;
+      outline: none;
+      transition: border-color 0.18s, box-shadow 0.18s;
+    }
+    .inp:focus, .textarea:focus {
+      border-color: var(--cyan);
+      box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.15);
+    }
+    .textarea {
+      min-height: 150px;
+      resize: vertical;
+      line-height: 1.6;
+    }
+
+    .field-label {
+      display: block;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .pw-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    .pw-wrap .inp { padding-right: 46px; }
+    .pw-eye-btn {
+      position: absolute;
+      right: 6px;
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      font-size: 1.05rem;
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .pw-eye-btn:hover { background: rgba(255, 255, 255, 0.08); color: var(--text); }
+
+    /* 初回セットアップ画面 */
+    .setup-screen {
+      min-height: calc(100vh - 60px);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 16px;
+      max-width: 520px;
+      margin: 0 auto;
+      padding: 16px 0;
+    }
+    .brand-hero {
+      text-align: center;
+      padding: 12px 0 4px;
+    }
+    .brand-pill {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      background: rgba(34, 211, 238, 0.14);
+      color: var(--cyan);
+      border: 1px solid rgba(34, 211, 238, 0.35);
+      margin-bottom: 10px;
+    }
+    .brand-title {
+      font-size: clamp(1.75rem, 5vw, 2.3rem);
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      background: linear-gradient(90deg, #fff, var(--cyan), var(--purple));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .brand-sub {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    .setup-sync-box {
+      border-top: 1px solid var(--border);
+      margin-top: 16px;
+      padding-top: 14px;
+    }
+
+    /* ヘッダー */
+    .top-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .header-logo {
+      font-size: 1.25rem;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      background: linear-gradient(90deg, #fff, var(--cyan));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .sync-badge {
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .sync-badge.connected {
+      background: rgba(16, 185, 129, 0.14);
+      border-color: rgba(16, 185, 129, 0.4);
+      color: #6ee7b7;
+    }
+
+    /* エリア切替タブ */
+    .area-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .area-tab {
+      padding: 13px 12px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--muted);
+      font-weight: 800;
+      font-size: 0.95rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: all 0.18s;
+    }
+    .area-tab.active-normal {
+      background: linear-gradient(135deg, rgba(6, 182, 212, 0.22), rgba(59, 130, 246, 0.18));
+      border-color: rgba(34, 211, 238, 0.65);
+      color: #fff;
+      box-shadow: 0 0 20px rgba(34, 211, 238, 0.14);
+    }
+    .area-tab.active-vault {
+      background: linear-gradient(135deg, rgba(168, 85, 247, 0.24), rgba(245, 158, 11, 0.16));
+      border-color: rgba(168, 85, 247, 0.7);
+      color: #fff;
+      box-shadow: 0 0 20px rgba(168, 85, 247, 0.16);
+    }
+
+    /* 新規フォルダ作成専用枠 & 検索 */
+    .launcher-toolbar {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .create-folder-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, rgba(34, 211, 238, 0.12), rgba(168, 85, 247, 0.12));
+      border: 1px dashed rgba(34, 211, 238, 0.45);
+    }
+    .create-folder-banner.vault-theme {
+      background: linear-gradient(135deg, rgba(168, 85, 247, 0.16), rgba(245, 158, 11, 0.12));
+      border-color: rgba(168, 85, 247, 0.55);
+    }
+    .search-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    /* ランチャーグリッド */
+    .folder-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(156px, 1fr));
+      gap: 12px;
+    }
+    @media (max-width: 480px) {
+      .folder-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+    .folder-card {
+      position: relative;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px 12px 16px;
+      text-align: center;
+      cursor: pointer;
+      transition: transform 0.14s, border-color 0.18s, box-shadow 0.18s;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 132px;
+      user-select: none;
+    }
+    .folder-card:hover {
+      transform: translateY(-2px);
+      border-color: rgba(34, 211, 238, 0.55);
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
+    }
+    .folder-card.vault-card:hover {
+      border-color: rgba(168, 85, 247, 0.65);
+    }
+    .folder-card.pinned {
+      border-color: rgba(245, 158, 11, 0.55);
+      box-shadow: 0 0 18px rgba(245, 158, 11, 0.12);
+    }
+    .folder-pin-btn {
+      position: absolute;
+      top: 7px;
+      left: 7px;
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      background: rgba(15, 23, 42, 0.72);
+      color: var(--muted);
+      font-size: 0.85rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0.55;
+      transition: opacity 0.15s, border-color 0.15s, background 0.15s;
+    }
+    .folder-pin-btn:hover { opacity: 1; }
+    .folder-pin-btn.active {
+      opacity: 1;
+      background: rgba(245, 158, 11, 0.22);
+      border-color: rgba(245, 158, 11, 0.65);
+      color: #fde68a;
+    }
+    .folder-emoji {
+      font-size: 2.2rem;
+      line-height: 1.1;
+      margin-bottom: 8px;
+    }
+    .folder-name {
+      font-size: 0.94rem;
+      font-weight: 800;
+      color: var(--text);
+      word-break: break-word;
+      overflow-wrap: anywhere;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .folder-count {
+      margin-top: 6px;
+      font-size: 0.72rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .folder-del-btn {
+      position: absolute;
+      top: 7px;
+      right: 7px;
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      background: rgba(15, 23, 42, 0.72);
+      color: var(--muted);
+      font-size: 0.85rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .folder-del-btn:hover {
+      background: rgba(239, 68, 68, 0.25);
+      border-color: rgba(239, 68, 68, 0.5);
+      color: #fca5a5;
+    }
+
+    /* ロック画面 */
+    .lock-panel {
+      max-width: 440px;
+      margin: 22px auto;
+      text-align: center;
+    }
+    .lock-icon {
+      font-size: 2.8rem;
+      margin-bottom: 8px;
+    }
+    .hint-box {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: rgba(245, 158, 11, 0.12);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      color: #fde68a;
+      font-size: 0.84rem;
+      text-align: left;
+      word-break: break-word;
+    }
+
+    /* フォルダ内・ドキュメント一覧 */
+    .folder-header-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+    .folder-title-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .folder-title-text {
+      font-size: 1.18rem;
+      font-weight: 900;
+      word-break: break-word;
+    }
+
+    .doc-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .doc-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 16px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      transition: border-color 0.16s, transform 0.12s;
+    }
+    .doc-card:hover {
+      border-color: rgba(34, 211, 238, 0.5);
+      transform: translateY(-1px);
+    }
+    .doc-card-main {
+      min-width: 0;
+      flex: 1;
+    }
+    .doc-card-title {
+      font-size: 0.96rem;
+      font-weight: 800;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .doc-card-preview {
+      font-size: 0.8rem;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-top: 2px;
+    }
+    .doc-card-meta {
+      font-size: 0.72rem;
+      color: var(--muted);
+      margin-top: 4px;
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* 検索結果セクション */
+    .search-results-box {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    /* 絵文字ピッカー */
+    .emoji-picker {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .emoji-opt {
+      width: 42px;
+      height: 42px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.05);
+      font-size: 1.25rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .emoji-opt.selected {
+      border-color: var(--cyan);
+      background: rgba(34, 211, 238, 0.2);
+      box-shadow: 0 0 12px rgba(34, 211, 238, 0.25);
+    }
+
+    /* モーダル */
+    .modal-bg {
+      position: fixed;
+      inset: 0;
+      background: rgba(4, 8, 18, 0.78);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      z-index: 1000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      overflow-y: auto;
+    }
+    .modal-box {
+      width: 100%;
+      max-width: 560px;
+      max-height: 90vh;
+      overflow-y: auto;
+      background: #0f172a;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 18px;
+      padding: 20px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+    }
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .modal-title {
+      font-size: 1.08rem;
+      font-weight: 800;
+    }
+
+    /* 秘密項目（ID・パスワード等） */
+    .secret-field-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border);
+      margin-bottom: 8px;
+    }
+    .secret-field-info {
+      min-width: 0;
+      flex: 1;
+    }
+    .secret-field-label {
+      font-size: 0.72rem;
+      color: var(--cyan);
+      font-weight: 700;
+    }
+    .secret-field-val {
+      font-size: 0.92rem;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      word-break: break-all;
+      margin-top: 2px;
+    }
+    .edit-field-row {
+      display: grid;
+      grid-template-columns: 1fr 1.4fr auto auto;
+      gap: 6px;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+    @media (max-width: 520px) {
+      .edit-field-row {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    /* 閲覧本文ボックス */
+    .doc-body-view {
+      white-space: pre-wrap;
+      word-break: break-word;
+      background: rgba(8, 13, 24, 0.65);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      font-size: 0.94rem;
+      line-height: 1.65;
+      min-height: 80px;
+    }
+
+    /* プライバシーぼかしオーバーレイ */
+    .privacy-shield {
+      position: fixed;
+      inset: 0;
+      z-index: 2000;
+      background: rgba(8, 13, 24, 0.96);
+      backdrop-filter: blur(20px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 24px;
+      gap: 12px;
+    }
+
+    /* トースト通知 */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 3000;
+      background: rgba(15, 23, 42, 0.95);
+      border: 1px solid rgba(34, 211, 238, 0.5);
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+      pointer-events: none;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 36px 16px;
+      color: var(--muted);
+      font-size: 0.88rem;
+      background: rgba(15, 23, 42, 0.45);
+      border: 1px dashed var(--border);
+      border-radius: 14px;
+    }
+    .msg-error { color: #fca5a5; font-size: 0.82rem; margin-top: 6px; }
+    .msg-ok { color: #6ee7b7; font-size: 0.82rem; margin-top: 6px; }
+    .divider { border: none; border-top: 1px solid var(--border); margin: 16px 0; }
+  </style>
+</head>
+<body>
+  <div class="app-wrap">
+    <!-- ==================== 1. 初回セットアップ画面 ==================== -->
+    <section id="screenSetup" class="setup-screen hidden">
+      <div class="brand-hero">
+        <img src="locker-memo-icon-1024x1024.png" alt="LOCKER MEMO" style="width:68px; height:68px; border-radius:16px; margin-bottom:10px; box-shadow:0 8px 24px rgba(0,0,0,0.45);" />
+        <div class="brand-pill" style="display:block; width:fit-content; margin:0 auto 10px;">AES-GCM ENCRYPTED MEMO</div>
+        <h1 class="brand-title">LOCKER MEMO</h1>
+        <p class="brand-sub">普段のメモも、秘密のパスワードも。これ1つで安全に管理。</p>
+      </div>
+
+      <div class="card">
+        <h2 style="font-size:1.05rem; margin-bottom:6px;">🔐 まずはマスターパスワードを設定</h2>
+        <p style="font-size:0.8rem; color:var(--muted); margin-bottom:14px;">
+          「鍵付きメモ」の中身そのものを暗号化するためのパスワードです。忘れないようヒントも設定してください。
+        </p>
+
+        <div style="margin-bottom:12px;">
+          <label class="field-label" for="setupPw">マスターパスワード（4文字以上）</label>
+          <div class="pw-wrap">
+            <input type="password" id="setupPw" class="inp" placeholder="例：強力なパスワード" autocomplete="new-password" />
+            <button type="button" class="pw-eye-btn" data-toggle-pw="setupPw" aria-label="パスワード表示切替">👁️</button>
+          </div>
+        </div>
+
+        <div style="margin-bottom:12px;">
+          <label class="field-label" for="setupPwConfirm">マスターパスワード（確認用）</label>
+          <div class="pw-wrap">
+            <input type="password" id="setupPwConfirm" class="inp" placeholder="もう一度入力" autocomplete="new-password" />
+            <button type="button" class="pw-eye-btn" data-toggle-pw="setupPwConfirm" aria-label="パスワード表示切替">👁️</button>
+          </div>
+        </div>
+
+        <div style="margin-bottom:14px;">
+          <label class="field-label" for="setupHint">忘れたとき用のヒント（任意・推奨）</label>
+          <input type="text" id="setupHint" class="inp" maxlength="80" placeholder="例：好きな食べ物＋誕生日（パスワードそのものは書かないでね）" />
+        </div>
+
+        <div id="setupError" class="msg-error hidden"></div>
+
+        <button type="button" id="btnCompleteSetup" class="btn btn-cyan" style="width:100%; margin-top:8px;">
+          🚀 この端末で新しく始める
+        </button>
+
+        <div class="setup-sync-box">
+          <div style="font-size:0.84rem; font-weight:800; margin-bottom:8px;">📲 すでに別端末（PC・スマホ）で使っている場合</div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" id="btnSetupCloudSync" class="btn btn-purple btn-sm" style="flex:1;">☁️ 合言葉で同期して始める</button>
+            <label class="btn btn-ghost btn-sm" style="flex:1; cursor:pointer;">
+              📥 JSONファイルから復元
+              <input type="file" id="setupImportInput" accept=".json" class="hidden" />
+            </label>
+          </div>
+          <button type="button" id="btnReloadSetup" class="btn btn-ghost btn-sm" style="width:100%; margin-top:10px;">🔄 最新版を読み込む（再読み込み）</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 2. メインアプリ画面 ==================== -->
+    <section id="screenMain" class="hidden">
+      <header class="top-header">
+        <div class="header-left">
+          <img src="locker-memo-icon-1024x1024.png" alt="LOCKER MEMO" style="width:32px; height:32px; border-radius:8px; flex-shrink:0;" />
+          <span class="header-logo">LOCKER MEMO</span>
+        </div>
+        <div class="header-actions">
+          <button type="button" id="btnOpenSync" class="sync-badge">☁️ ローカル保存</button>
+          <button type="button" id="btnManualLock" class="btn btn-gold btn-sm hidden">🔒 ロックする</button>
+          <button type="button" id="btnReloadApp" class="btn btn-ghost btn-sm" title="最新版を読み込む">🔄 更新</button>
+          <button type="button" id="btnOpenSettings" class="btn btn-ghost btn-sm" aria-label="設定">⚙️ 設定</button>
+        </div>
+      </header>
+
+      <!-- ホーム（ランチャー画面） -->
+      <div id="viewHome">
+        <div class="area-tabs">
+          <button type="button" id="tabNormal" class="area-tab active-normal">📝 普通のメモ</button>
+          <button type="button" id="tabVault" class="area-tab">🔐 鍵付きメモ</button>
+        </div>
+
+        <!-- 鍵付きロック中パネル -->
+        <div id="vaultLockPanel" class="card lock-panel hidden">
+          <div class="lock-icon">🔐</div>
+          <h2 style="font-size:1.12rem; margin-bottom:6px;">鍵付きメモはロックされています</h2>
+          <p style="font-size:0.8rem; color:var(--muted); margin-bottom:14px;">
+            中身は暗号化されています。マスターパスワードを入力して復号してください。
+          </p>
+
+          <div class="pw-wrap" style="margin-bottom:10px;">
+            <input type="password" id="unlockPwInput" class="inp" placeholder="マスターパスワードを入力" autocomplete="current-password" />
+            <button type="button" class="pw-eye-btn" data-toggle-pw="unlockPwInput" aria-label="パスワード表示切替">👁️</button>
+          </div>
+
+          <div id="unlockError" class="msg-error hidden" style="margin-bottom:8px;"></div>
+
+          <div style="display:flex; gap:8px; margin-top:10px;">
+            <button type="button" id="btnShowHint" class="btn btn-ghost" style="flex:1;">💡 ヒントを見る</button>
+            <button type="button" id="btnUnlockVault" class="btn btn-purple" style="flex:1.4;">🔓 ロック解除</button>
+          </div>
+
+          <div id="hintBox" class="hint-box hidden"></div>
+
+          <div style="margin-top:18px; padding-top:12px; border-top:1px solid var(--border);">
+            <button type="button" id="btnForgotVault" class="btn btn-danger btn-sm">パスワードを忘れた場合（鍵付き初期化）</button>
+          </div>
+        </div>
+
+        <!-- ランチャー本体（普通エリア または 解除済み鍵付きエリア） -->
+        <div id="launcherContent">
+          <div class="launcher-toolbar">
+            <div id="createFolderBanner" class="create-folder-banner">
+              <div>
+                <div style="font-size:0.9rem; font-weight:800;" id="createBannerTitle">📁 新しいフォルダを作成</div>
+                <div style="font-size:0.75rem; color:var(--muted);" id="createBannerSub">まずフォルダを作ってメモを整理しよう</div>
+              </div>
+              <button type="button" id="btnNewFolder" class="btn btn-cyan">＋ フォルダを作る</button>
+            </div>
+
+            <div class="search-row">
+              <input type="search" id="searchInput" class="inp" placeholder="🔍 フォルダ・メモをキーワード検索..." />
+              <button type="button" id="btnClearSearch" class="btn btn-ghost btn-sm hidden">✕</button>
+            </div>
+          </div>
+
+          <!-- 検索結果一覧 -->
+          <div id="searchResultsBox" class="search-results-box hidden"></div>
+
+          <!-- フォルダランチャーグリッド -->
+          <div id="folderGrid" class="folder-grid"></div>
+        </div>
+      </div>
+
+      <!-- フォルダ内（ドキュメント一覧画面） -->
+      <div id="viewFolder" class="hidden">
+        <div class="folder-header-bar">
+          <div class="folder-title-group">
+            <button type="button" id="btnBackHome" class="btn btn-ghost btn-sm">← ホームへ</button>
+            <span id="currentFolderEmoji" style="font-size:1.5rem;">📁</span>
+            <h2 id="currentFolderTitle" class="folder-title-text">フォルダ</h2>
+          </div>
+          <div style="display:flex; gap:8px;">
+            <button type="button" id="btnRenameFolder" class="btn btn-ghost btn-sm">✏️ フォルダ編集</button>
+            <button type="button" id="btnNewDoc" class="btn btn-cyan btn-sm">＋ 新しいメモ</button>
+          </div>
+        </div>
+
+        <div id="docList" class="doc-list"></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ==================== モーダル：フォルダ作成・編集 ==================== -->
+  <div id="modalFolder" class="modal-bg hidden">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 id="modalFolderTitle" class="modal-title">📁 新しいフォルダ</h3>
+        <button type="button" class="btn btn-ghost btn-sm" data-close-modal="modalFolder">✕</button>
+      </div>
+      <div style="margin-bottom:12px;">
+        <label class="field-label" for="folderNameInput">フォルダ名</label>
+        <input type="text" id="folderNameInput" class="inp" maxlength="40" placeholder="例：SNSアカウント、買い物リスト" />
+      </div>
+      <div style="margin-bottom:16px;">
+        <label class="field-label">アイコンを選択</label>
+        <div id="emojiPicker" class="emoji-picker"></div>
+      </div>
+      <div id="folderModalErr" class="msg-error hidden"></div>
+      <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:14px;">
+        <button type="button" class="btn btn-ghost" data-close-modal="modalFolder">キャンセル</button>
+        <button type="button" id="btnSaveFolder" class="btn btn-cyan">保存する</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== モーダル：ドキュメント閲覧 ==================== -->
+  <div id="modalDocView" class="modal-bg hidden">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 id="docViewTitle" class="modal-title" style="word-break:break-word;">メモ</h3>
+        <button type="button" class="btn btn-ghost btn-sm" data-close-modal="modalDocView">✕</button>
+      </div>
+
+      <div id="docViewFieldsWrap" class="hidden" style="margin-bottom:14px;">
+        <div class="field-label">🔑 登録項目（ワンタップコピー）</div>
+        <div id="docViewFieldsList"></div>
+      </div>
+
+      <div id="docViewBodyWrap" style="margin-bottom:14px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+          <span class="field-label" style="margin-bottom:0;">📝 メモ内容</span>
+          <button type="button" id="btnCopyDocBody" class="btn btn-ghost btn-sm">📋 本文コピー</button>
+        </div>
+        <div id="docViewBody" class="doc-body-view"></div>
+      </div>
+
+      <div id="docViewDate" style="font-size:0.74rem; color:var(--muted); margin-bottom:14px;"></div>
+
+      <div style="display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+        <button type="button" id="btnDeleteDocFromView" class="btn btn-danger btn-sm">🗑️ 削除</button>
+        <div style="display:flex; gap:8px;">
+          <button type="button" class="btn btn-ghost" data-close-modal="modalDocView">閉じる</button>
+          <button type="button" id="btnEditDocFromView" class="btn btn-cyan">✏️ 編集する</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== モーダル：ドキュメント作成・編集 ==================== -->
+  <div id="modalDocEdit" class="modal-bg hidden">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 id="docEditModalTitle" class="modal-title">📝 メモを作成</h3>
+        <button type="button" class="btn btn-ghost btn-sm" data-close-modal="modalDocEdit">✕</button>
+      </div>
+
+      <div style="margin-bottom:12px;">
+        <label class="field-label" for="docTitleInput">タイトル</label>
+        <input type="text" id="docTitleInput" class="inp" maxlength="80" placeholder="例：Googleアカウント、今週の予定" />
+      </div>
+
+      <div style="margin-bottom:12px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+          <label class="field-label" style="margin-bottom:0;">🔑 ID・パスワード等のコピー用項目（任意）</label>
+          <button type="button" id="btnAddDocField" class="btn btn-ghost btn-sm">＋ 項目を追加</button>
+        </div>
+        <div id="docEditFieldsList"></div>
+      </div>
+
+      <div style="margin-bottom:14px;">
+        <label class="field-label" for="docBodyInput">メモ本文</label>
+        <textarea id="docBodyInput" class="textarea" maxlength="20000" placeholder="自由にメモを入力..."></textarea>
+      </div>
+
+      <div id="docEditErr" class="msg-error hidden"></div>
+
+      <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:14px;">
+        <button type="button" class="btn btn-ghost" data-close-modal="modalDocEdit">キャンセル</button>
+        <button type="button" id="btnSaveDoc" class="btn btn-cyan">保存する</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== モーダル：削除確認 ==================== -->
+  <div id="modalConfirm" class="modal-bg hidden">
+    <div class="modal-box" style="max-width:420px;">
+      <h3 id="confirmTitle" class="modal-title" style="margin-bottom:8px;">確認</h3>
+      <p id="confirmMessage" style="font-size:0.88rem; color:var(--muted); margin-bottom:16px;"></p>
+      <div style="display:flex; justify-content:flex-end; gap:8px;">
+        <button type="button" id="btnConfirmCancel" class="btn btn-ghost">キャンセル</button>
+        <button type="button" id="btnConfirmOk" class="btn btn-danger">実行する</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== モーダル：同期・バックアップ ==================== -->
+  <div id="modalSync" class="modal-bg hidden">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 class="modal-title">☁️ PC・スマホ同期 ＆ 💾 バックアップ</h3>
+        <button type="button" class="btn btn-ghost btn-sm" data-close-modal="modalSync">✕</button>
+      </div>
+
+      <div style="margin-bottom:14px;">
+        <div style="font-size:0.88rem; font-weight:800; margin-bottom:4px;">☁️ 合言葉クラウド同期（リアルタイム）</div>
+        <p style="font-size:0.78rem; color:var(--muted); margin-bottom:10px;">
+          同じ合言葉（半角英数字・ハイフン・アンダースコア 6〜32文字）を入れたスマホとPCで自動同期します。鍵付きメモは暗号文のまま保存されます。
+        </p>
+
+        <div id="firebaseNotConfiguredNotice" class="hint-box hidden" style="margin-bottom:10px;">
+          ※ クラウド同期を使うには、新しく作成した Firebase プロジェクトの設定を <code>index.html</code> 内の <code>FIREBASE_CONFIG</code> に貼り付けてください。（ファイルでのバックアップ・復元は今すぐ使えます！）
+        </div>
+
+        <div style="display:flex; gap:8px; margin-bottom:8px;">
+          <input type="text" id="syncCodeInput" class="inp" maxlength="32" placeholder="例：my-locker-2026" />
+          <button type="button" id="btnConnectSync" class="btn btn-purple">同期する</button>
+        </div>
+
+        <div id="syncMsg" style="font-size:0.78rem; color:var(--cyan); min-height:20px; margin-bottom:8px;"></div>
+
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button type="button" id="btnForcePull" class="btn btn-ghost btn-sm" style="flex:1;">⬇️ クラウドから読込</button>
+          <button type="button" id="btnForcePush" class="btn btn-ghost btn-sm" style="flex:1;">⬆️ クラウドへ保存</button>
+          <button type="button" id="btnDisconnectSync" class="btn btn-danger btn-sm">解除</button>
+        </div>
+      </div>
+
+      <hr class="divider" />
+
+      <div>
+        <div style="font-size:0.88rem; font-weight:800; margin-bottom:4px;">💾 ファイルバックアップ（JSON）</div>
+        <p style="font-size:0.78rem; color:var(--muted); margin-bottom:10px;">
+          ブラウザのデータ消去に備えて、ワンクリックでファイル保存・復元できます（鍵付きデータは暗号化されたまま保存されます）。
+        </p>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button type="button" id="btnExportJson" class="btn btn-green" style="flex:1;">💾 書き出し（保存）</button>
+          <label class="btn btn-cyan" style="flex:1; cursor:pointer;">
+            📂 読み込み（復元）
+            <input type="file" id="importJsonInput" accept=".json" class="hidden" />
+          </label>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== モーダル：設定 ==================== -->
+  <div id="modalSettings" class="modal-bg hidden">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 class="modal-title">⚙️ 設定</h3>
+        <button type="button" class="btn btn-ghost btn-sm" data-close-modal="modalSettings">✕</button>
+      </div>
+
+      <div style="margin-bottom:16px;">
+        <label class="field-label" for="prefAutoLock">⏱️ 鍵付きメモの自動ロック時間</label>
+        <select id="prefAutoLock" class="inp">
+          <option value="1">1分操作しないと自動ロック</option>
+          <option value="3">3分操作しないと自動ロック</option>
+          <option value="5">5分操作しないと自動ロック</option>
+          <option value="10">10分操作しないと自動ロック</option>
+          <option value="0">自動ロックしない</option>
+        </select>
+      </div>
+
+      <div style="margin-bottom:16px; display:flex; align-items:center; justify-content:space-between; gap:10px;">
+        <div>
+          <div style="font-size:0.88rem; font-weight:700;">🔒 閉じたら毎回自動ロックする</div>
+          <div style="font-size:0.74rem; color:var(--muted);">アプリを閉じる・別アプリや別タブへ移ると即座に鍵付きメモをロックします</div>
+        </div>
+        <input type="checkbox" id="prefBlurOnHide" style="width:22px; height:22px; accent-color:var(--cyan); cursor:pointer;" />
+      </div>
+
+      <hr class="divider" />
+
+      <div>
+        <div style="font-size:0.9rem; font-weight:800; margin-bottom:10px;">🔑 マスターパスワード＆ヒントの変更</div>
+        <div style="margin-bottom:10px;">
+          <label class="field-label" for="chgOldPw">現在のマスターパスワード</label>
+          <div class="pw-wrap">
+            <input type="password" id="chgOldPw" class="inp" autocomplete="current-password" />
+            <button type="button" class="pw-eye-btn" data-toggle-pw="chgOldPw" aria-label="表示切替">👁️</button>
+          </div>
+        </div>
+        <div style="margin-bottom:10px;">
+          <label class="field-label" for="chgNewPw">新しいマスターパスワード（4文字以上）</label>
+          <div class="pw-wrap">
+            <input type="password" id="chgNewPw" class="inp" autocomplete="new-password" />
+            <button type="button" class="pw-eye-btn" data-toggle-pw="chgNewPw" aria-label="表示切替">👁️</button>
+          </div>
+        </div>
+        <div style="margin-bottom:10px;">
+          <label class="field-label" for="chgNewHint">新しいヒント</label>
+          <input type="text" id="chgNewHint" class="inp" maxlength="80" />
+        </div>
+        <div id="chgPwMsg" class="hidden" style="margin-bottom:8px;"></div>
+        <button type="button" id="btnChangePw" class="btn btn-purple" style="width:100%;">パスワードを変更して再暗号化</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- プライバシー保護オーバーレイ -->
+  <div id="privacyShield" class="privacy-shield hidden">
+    <div style="font-size:2.8rem;">🛡️</div>
+    <div style="font-size:1.1rem; font-weight:800;">プライバシー保護中</div>
+    <p style="font-size:0.84rem; color:var(--muted);">鍵付きメモを保護するため画面を隠しました</p>
+    <button type="button" id="btnDismissShield" class="btn btn-cyan">表示に戻る</button>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      /* ▼ 新しいFirebaseプロジェクトの設定 ▼ */
+      const FIREBASE_CONFIG = {
+        apiKey: "AIzaSyC2EPyMcLtoJABOz6pd7DjtXqqwPUgx9A0",
+        authDomain: "locker-memo-3d2b0.firebaseapp.com",
+        projectId: "locker-memo-3d2b0",
+        storageBucket: "locker-memo-3d2b0.firebasestorage.app",
+        messagingSenderId: "470603444730",
+        appId: "1:470603444730:web:c1a9bcdac79c238daa3443",
+        measurementId: "G-B7TN8ZG6GR"
+      };
+      /* ▲ ここまで ▲ */
+
+      const STORAGE_NORMAL_KEY = "locker_memo_normal_v1";
+      const STORAGE_VAULT_KEY = "locker_memo_vault_v1";
+      const STORAGE_PREFS_KEY = "locker_memo_prefs_v1";
+      const STORAGE_SYNC_KEY = "locker_memo_sync_code_v1";
+
+      const PBKDF2_ITERATIONS = 200000;
+      const EMOJI_CHOICES = ["📁", "📝", "🔑", "💳", "💻", "🛒", "💡", "🏠", "🎮", "📚", "💼", "✈️"];
+
+      // 状態管理
+      let normalData = { setupDone: false, folders: [], docs: [], updatedAt: 0 };
+      let vaultEnvelope = null; // { v: 1, hint: "", salt: "", iv: "", ct: "", updatedAt: 0 }
+      let vaultPlain = null;    // アンロック中のみメモリに保持 { folders: [], docs: [] }
+      let sessionCryptoKey = null;
+      let sessionSaltB64 = null;
+
+      let prefs = { autoLockMinutes: 5, blurOnHide: true };
+      let activeArea = "normal"; // "normal" | "vault"
+      let currentFolderId = null;
+      let searchQuery = "";
+
+      let editingFolderId = null;
+      let selectedEmoji = "📁";
+      let viewingDocId = null;
+      let editingDocId = null;
+      let editFieldsBuffer = [];
+      let confirmCallback = null;
+
+      let autoLockTimer = null;
+      let toastTimer = null;
+
+      // Firebase同期
+      let fbDb = null;
+      let syncCode = localStorage.getItem(STORAGE_SYNC_KEY) || "";
+      let unsubFirestore = null;
+      let isRemoteApplying = false;
+      let setupCloudMode = false;
+
+      // ユーティリティ
+      const $ = (id) => document.getElementById(id);
+
+      function isFirebaseConfigured() {
+        return !!(FIREBASE_CONFIG && FIREBASE_CONFIG.apiKey && FIREBASE_CONFIG.apiKey !== "YOUR_API_KEY" && FIREBASE_CONFIG.projectId !== "YOUR_PROJECT_ID");
+      }
+
+      function isSafeId(id) {
+        return typeof id === "string" && /^[A-Za-z0-9_-]{4,64}$/.test(id);
+      }
+
+      function makeId(prefix) {
+        const rand = crypto.getRandomValues(new Uint8Array(6));
+        const hex = Array.from(rand, (b) => b.toString(16).padStart(2, "0")).join("");
+        return `${prefix}_${Date.now().toString(36)}_${hex}`;
+      }
+
+      function formatDate(ts) {
+        if (!ts || typeof ts !== "number") return "";
+        const d = new Date(ts);
+        if (isNaN(d.getTime())) return "";
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, "0");
+        const day = String(d.getDate()).padStart(2, "0");
+        const hh = String(d.getHours()).padStart(2, "0");
+        const mm = String(d.getMinutes()).padStart(2, "0");
+        return `${y}/${m}/${day} ${hh}:${mm}`;
+      }
+
+      function showToast(msg) {
+        const el = $("toast");
+        el.textContent = msg;
+        el.classList.remove("hidden");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.add("hidden"), 2400);
+      }
+
+      function safeJsonParse(str) {
+        if (typeof str !== "string") return null;
+        return JSON.parse(str, (k, v) => {
+          if (k === "__proto__" || k === "constructor" || k === "prototype") return undefined;
+          return v;
+        });
+      }
+
+      function sanitizeAreaData(raw, withSetupFlag = false) {
+        const out = { folders: [], docs: [] };
+        if (withSetupFlag) {
+          out.setupDone = !!(raw && raw.setupDone);
+          out.updatedAt = raw && typeof raw.updatedAt === "number" ? raw.updatedAt : 0;
+        }
+        if (!raw || typeof raw !== "object") return out;
+
+        const folderIds = new Set();
+        if (Array.isArray(raw.folders)) {
+          for (const f of raw.folders) {
+            if (!f || typeof f !== "object" || !isSafeId(f.id)) continue;
+            if (folderIds.has(f.id)) continue;
+            folderIds.add(f.id);
+            out.folders.push({
+              id: f.id,
+              name: String(f.name || "無題フォルダ").slice(0, 40),
+              icon: typeof f.icon === "string" && f.icon.length <= 8 ? f.icon : "📁",
+              pinned: !!f.pinned,
+              createdAt: typeof f.createdAt === "number" ? f.createdAt : Date.now()
+            });
+          }
+        }
+        if (Array.isArray(raw.docs)) {
+          const docIds = new Set();
+          for (const d of raw.docs) {
+            if (!d || typeof d !== "object" || !isSafeId(d.id) || !folderIds.has(d.folderId)) continue;
+            if (docIds.has(d.id)) continue;
+            docIds.add(d.id);
+            const fields = [];
+            if (Array.isArray(d.fields)) {
+              for (const fl of d.fields.slice(0, 30)) {
+                if (!fl || typeof fl !== "object") continue;
+                fields.push({
+                  label: String(fl.label || "").slice(0, 40),
+                  value: String(fl.value || "").slice(0, 500),
+                  secret: !!fl.secret
+                });
+              }
+            }
+            out.docs.push({
+              id: d.id,
+              folderId: d.folderId,
+              title: String(d.title || "無題のメモ").slice(0, 80),
+              body: String(d.body || "").slice(0, 20000),
+              fields,
+              createdAt: typeof d.createdAt === "number" ? d.createdAt : Date.now(),
+              updatedAt: typeof d.updatedAt === "number" ? d.updatedAt : Date.now()
+            });
+          }
+        }
+        return out;
+      }
+
+      function sanitizeVaultEnvelope(raw) {
+        if (!raw || typeof raw !== "object") return null;
+        if (raw.v !== 1) return null;
+        if (typeof raw.salt !== "string" || typeof raw.iv !== "string" || typeof raw.ct !== "string") return null;
+        if (raw.salt.length < 16 || raw.iv.length < 12 || raw.ct.length < 16) return null;
+        return {
+          v: 1,
+          hint: typeof raw.hint === "string" ? raw.hint.slice(0, 80) : "",
+          salt: raw.salt,
+          iv: raw.iv,
+          ct: raw.ct,
+          updatedAt: typeof raw.updatedAt === "number" ? raw.updatedAt : Date.now()
+        };
+      }
+
+      // Base64変換
+      function bufToB64(buf) {
+        const bytes = new Uint8Array(buf);
+        let bin = "";
+        const chunk = 0x8000;
+        for (let i = 0; i < bytes.length; i += chunk) {
+          bin += String.fromCharCode(...bytes.subarray(i, i + chunk));
+        }
+        return btoa(bin);
+      }
+
+      function b64ToBuf(b64) {
+        const bin = atob(b64);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) {
+          bytes[i] = bin.charCodeAt(i);
+        }
+        return bytes;
+      }
+
+      // Web Crypto API (PBKDF2 + AES-GCM)
+      async function deriveAesKey(password, saltBytes) {
+        if (!window.crypto || !window.crypto.subtle) {
+          throw new Error("このブラウザ環境では暗号化API（Web Crypto API）を利用できません。HTTPSまたは最新のブラウザで開いてください。");
+        }
+        const enc = new TextEncoder();
+        const baseKey = await crypto.subtle.importKey("raw", enc.encode(password), "PBKDF2", false, ["deriveKey"]);
+        return crypto.subtle.deriveKey(
+          { name: "PBKDF2", salt: saltBytes, iterations: PBKDF2_ITERATIONS, hash: "SHA-256" },
+          baseKey,
+          { name: "AES-GCM", length: 256 },
+          false,
+          ["encrypt", "decrypt"]
+        );
+      }
+
+      async function encryptVaultWithKey(plainObj, key, saltB64, hint) {
+        const iv = crypto.getRandomValues(new Uint8Array(12));
+        const enc = new TextEncoder();
+        const encoded = enc.encode(JSON.stringify(plainObj));
+        const cipherBuf = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, encoded);
+        return {
+          v: 1,
+          hint: String(hint || "").slice(0, 80),
+          salt: saltB64,
+          iv: bufToB64(iv),
+          ct: bufToB64(cipherBuf),
+          updatedAt: Date.now()
+        };
+      }
+
+      async function decryptVaultWithPassword(envelope, password) {
+        const saltBytes = b64ToBuf(envelope.salt);
+        const ivBytes = b64ToBuf(envelope.iv);
+        const ctBytes = b64ToBuf(envelope.ct);
+        const key = await deriveAesKey(password, saltBytes);
+        const plainBuf = await crypto.subtle.decrypt({ name: "AES-GCM", iv: ivBytes }, key, ctBytes);
+        const dec = new TextDecoder();
+        const parsed = safeJsonParse(dec.decode(plainBuf));
+        return { key, data: sanitizeAreaData(parsed, false) };
+      }
+
+      // ストレージ読み書き
+      function loadFromLocal() {
+        try {
+          const nRaw = localStorage.getItem(STORAGE_NORMAL_KEY);
+          if (nRaw) normalData = sanitizeAreaData(safeJsonParse(nRaw), true);
+        } catch (e) { console.error(e); }
+
+        try {
+          const vRaw = localStorage.getItem(STORAGE_VAULT_KEY);
+          if (vRaw) vaultEnvelope = sanitizeVaultEnvelope(safeJsonParse(vRaw));
+        } catch (e) { console.error(e); }
+
+        try {
+          const pRaw = localStorage.getItem(STORAGE_PREFS_KEY);
+          if (pRaw) {
+            const p = safeJsonParse(pRaw);
+            if (p && typeof p === "object") {
+              prefs.autoLockMinutes = [0, 1, 3, 5, 10].includes(Number(p.autoLockMinutes)) ? Number(p.autoLockMinutes) : 5;
+              prefs.blurOnHide = p.blurOnHide !== false;
+            }
+          }
+        } catch (e) { console.error(e); }
+      }
+
+      function saveNormalLocalAndSync() {
+        normalData.setupDone = true;
+        normalData.updatedAt = Date.now();
+        localStorage.setItem(STORAGE_NORMAL_KEY, JSON.stringify(normalData));
+        if (syncCode && fbDb && !isRemoteApplying) pushToFirestore();
+      }
+
+      async function saveVaultLocalAndSync() {
+        if (!vaultPlain || !sessionCryptoKey || !sessionSaltB64) return;
+        const hint = vaultEnvelope ? vaultEnvelope.hint : "";
+        vaultEnvelope = await encryptVaultWithKey(vaultPlain, sessionCryptoKey, sessionSaltB64, hint);
+        localStorage.setItem(STORAGE_VAULT_KEY, JSON.stringify(vaultEnvelope));
+        if (syncCode && fbDb && !isRemoteApplying) pushToFirestore();
+      }
+
+      function savePrefs() {
+        localStorage.setItem(STORAGE_PREFS_KEY, JSON.stringify(prefs));
+      }
+
+      // Firebase同期
+      function isValidSyncCode(code) {
+        return typeof code === "string" && /^[A-Za-z0-9_-]{6,32}$/.test(code);
+      }
+
+      function getLockerDocRef(code) {
+        return fbDb.collection("lockers").doc(`LOCKER_SYNC_${code}`);
+      }
+
+      function updateSyncStatusBadge(text, connected = false) {
+        const badge = $("btnOpenSync");
+        badge.textContent = text;
+        badge.classList.toggle("connected", connected);
+      }
+
+      function initFirebase() {
+        if (!isFirebaseConfigured()) {
+          updateSyncStatusBadge("☁️ ローカル保存", false);
+          return;
+        }
+        try {
+          if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
+          fbDb = firebase.firestore();
+          if (isValidSyncCode(syncCode)) startFirestoreListener(syncCode, false);
+          else updateSyncStatusBadge("☁️ 未同期", false);
+        } catch (e) {
+          console.warn("Firebase init skipped:", e);
+          updateSyncStatusBadge("☁️ 接続エラー", false);
+        }
+      }
+
+      async function pushToFirestore() {
+        if (!fbDb || !isValidSyncCode(syncCode)) return false;
+        try {
+          const ts = Math.max(normalData.updatedAt || 0, vaultEnvelope ? vaultEnvelope.updatedAt : 0, Date.now());
+          await getLockerDocRef(syncCode).set({
+            isSystemDoc: true,
+            syncCode,
+            normalPayload: JSON.stringify(normalData),
+            vaultPayload: vaultEnvelope ? JSON.stringify(vaultEnvelope) : "",
+            updatedAt: ts
+          });
+          updateSyncStatusBadge(`☁️ 同期済 (${syncCode})`, true);
+          return true;
+        } catch (e) {
+          console.error("Sync push error:", e);
+          updateSyncStatusBadge("☁️ 同期エラー", false);
+          return false;
+        }
+      }
+
+      function applyCloudPayload(d) {
+        isRemoteApplying = true;
+        try {
+          const parsedNormal = sanitizeAreaData(safeJsonParse(d.normalPayload), true);
+          parsedNormal.setupDone = true;
+          normalData = parsedNormal;
+          localStorage.setItem(STORAGE_NORMAL_KEY, JSON.stringify(normalData));
+
+          if (d.vaultPayload) {
+            const parsedVault = sanitizeVaultEnvelope(safeJsonParse(d.vaultPayload));
+            if (parsedVault) {
+              const changed = !vaultEnvelope || vaultEnvelope.ct !== parsedVault.ct || vaultEnvelope.iv !== parsedVault.iv;
+              vaultEnvelope = parsedVault;
+              localStorage.setItem(STORAGE_VAULT_KEY, JSON.stringify(vaultEnvelope));
+              if (changed && vaultPlain) {
+                lockVault(false);
+                showToast("☁️ クラウド更新を受信したため鍵付きメモを再ロックしました");
+              }
+            }
+          }
+          renderAppScreen();
+        } finally {
+          isRemoteApplying = false;
+        }
+      }
+
+      function startFirestoreListener(code, forcePullFirst = false) {
+        if (!fbDb || !isValidSyncCode(code)) return;
+        if (unsubFirestore) unsubFirestore();
+        updateSyncStatusBadge("☁️ 同期中...", false);
+        let firstSnap = true;
+        unsubFirestore = getLockerDocRef(code).onSnapshot(
+          (snap) => {
+            if (snap.exists) {
+              const d = snap.data();
+              if (d && d.normalPayload) {
+                const localLatest = Math.max(normalData.updatedAt || 0, vaultEnvelope ? vaultEnvelope.updatedAt : 0);
+                const cloudNewer = (d.updatedAt || 0) > localLatest;
+                if (cloudNewer || (firstSnap && forcePullFirst)) {
+                  applyCloudPayload(d);
+                  if (setupCloudMode) {
+                    setupCloudMode = false;
+                    closeModal("modalSync");
+                    showToast("☁️ クラウドから復元して開始しました！");
+                  }
+                } else if (firstSnap && localLatest > (d.updatedAt || 0) && normalData.setupDone) {
+                  pushToFirestore();
+                }
+              }
+            } else if (normalData.setupDone) {
+              pushToFirestore();
+            } else if (firstSnap && setupCloudMode) {
+              $("syncMsg").textContent = "この合言葉のデータはまだクラウドにありません。";
+            }
+            firstSnap = false;
+            updateSyncStatusBadge(`☁️ 同期済 (${code})`, true);
+          },
+          (err) => {
+            console.error("Snapshot err:", err);
+            updateSyncStatusBadge("☁️ 同期エラー", false);
+          }
+        );
+      }
+
+      // オートロック
+      function resetAutoLockTimer() {
+        clearTimeout(autoLockTimer);
+        if (!vaultPlain || prefs.autoLockMinutes <= 0) return;
+        autoLockTimer = setTimeout(() => {
+          if (vaultPlain) {
+            lockVault(true);
+            showToast("⏱️ 一定時間操作がなかったためロックしました");
+          }
+        }, prefs.autoLockMinutes * 60 * 1000);
+      }
+
+      function lockVault(render = true) {
+        vaultPlain = null;
+        sessionCryptoKey = null;
+        sessionSaltB64 = null;
+        clearTimeout(autoLockTimer);
+        if (activeArea === "vault") currentFolderId = null;
+        $("unlockPwInput").value = "";
+        $("unlockError").classList.add("hidden");
+        $("hintBox").classList.add("hidden");
+        if (render) renderAppScreen();
+      }
+
+      // 画面全体レンダリング
+      function renderAppScreen() {
+        const isSetup = normalData.setupDone && !!vaultEnvelope;
+        $("screenSetup").classList.toggle("hidden", isSetup);
+        $("screenMain").classList.toggle("hidden", !isSetup);
+        if (!isSetup) return;
+
+        $("btnManualLock").classList.toggle("hidden", !vaultPlain);
+
+        if (currentFolderId) {
+          const areaObj = getActiveAreaObj();
+          const folder = areaObj && areaObj.folders.find((f) => f.id === currentFolderId);
+          if (!folder) {
+            currentFolderId = null;
+          }
+        }
+
+        if (currentFolderId) {
+          $("viewHome").classList.add("hidden");
+          $("viewFolder").classList.remove("hidden");
+          renderFolderView();
+        } else {
+          $("viewHome").classList.remove("hidden");
+          $("viewFolder").classList.add("hidden");
+          renderHomeView();
+        }
+      }
+
+      function getActiveAreaObj() {
+        if (activeArea === "normal") return normalData;
+        return vaultPlain;
+      }
+
+      function renderHomeView() {
+        $("tabNormal").className = "area-tab" + (activeArea === "normal" ? " active-normal" : "");
+        $("tabVault").className = "area-tab" + (activeArea === "vault" ? " active-vault" : "");
+        $("tabVault").textContent = vaultPlain ? "🔓 鍵付きメモ（解除中）" : "🔐 鍵付きメモ";
+
+        const isVaultLocked = activeArea === "vault" && !vaultPlain;
+        $("vaultLockPanel").classList.toggle("hidden", !isVaultLocked);
+        $("launcherContent").classList.toggle("hidden", isVaultLocked);
+        if (isVaultLocked) return;
+
+        const isVault = activeArea === "vault";
+        $("createFolderBanner").classList.toggle("vault-theme", isVault);
+        $("btnNewFolder").className = "btn " + (isVault ? "btn-purple" : "btn-cyan");
+        $("createBannerTitle").textContent = isVault ? "🔐 新しい鍵付きフォルダを作成" : "📁 新しいフォルダを作成";
+        $("createBannerSub").textContent = isVault ? "このフォルダ内のメモはAES-GCMで暗号化されます" : "まずフォルダを作ってメモを整理しよう";
+
+        const q = searchQuery.trim().toLowerCase();
+        $("btnClearSearch").classList.toggle("hidden", q.length === 0);
+
+        if (q.length > 0) {
+          $("folderGrid").classList.add("hidden");
+          $("searchResultsBox").classList.remove("hidden");
+          renderSearchResults(q);
+        } else {
+          $("folderGrid").classList.remove("hidden");
+          $("searchResultsBox").classList.add("hidden");
+          renderFolderGrid();
+        }
+      }
+
+      function renderFolderGrid() {
+        const grid = $("folderGrid");
+        grid.textContent = "";
+        const area = getActiveAreaObj();
+        if (!area || area.folders.length === 0) {
+          const empty = document.createElement("div");
+          empty.className = "empty-state";
+          empty.style.gridColumn = "1 / -1";
+          empty.textContent = "まだフォルダがありません。上の「＋ フォルダを作る」から最初のフォルダを作成しましょう！";
+          grid.appendChild(empty);
+          return;
+        }
+
+        const sortedFolders = area.folders
+          .slice()
+          .sort((a, b) => (a.pinned === b.pinned ? 0 : (a.pinned ? -1 : 1)));
+
+        for (const folder of sortedFolders) {
+          const count = area.docs.filter((d) => d.folderId === folder.id).length;
+          const card = document.createElement("div");
+          card.className = "folder-card" + (activeArea === "vault" ? " vault-card" : "") + (folder.pinned ? " pinned" : "");
+          card.addEventListener("click", () => {
+            currentFolderId = folder.id;
+            resetAutoLockTimer();
+            renderAppScreen();
+          });
+
+          const pinBtn = document.createElement("button");
+          pinBtn.type = "button";
+          pinBtn.className = "folder-pin-btn" + (folder.pinned ? " active" : "");
+          pinBtn.textContent = "📌";
+          pinBtn.title = folder.pinned ? "ピン留めを外す" : "先頭にピン留め";
+          pinBtn.addEventListener("click", async (e) => {
+            e.stopPropagation();
+            folder.pinned = !folder.pinned;
+            if (activeArea === "normal") saveNormalLocalAndSync();
+            else await saveVaultLocalAndSync();
+            resetAutoLockTimer();
+            renderFolderGrid();
+            showToast(folder.pinned ? "📌 先頭にピン留めしました" : "ピン留めを外しました");
+          });
+
+          const delBtn = document.createElement("button");
+          delBtn.type = "button";
+          delBtn.className = "folder-del-btn";
+          delBtn.textContent = "🗑️";
+          delBtn.title = "フォルダを削除";
+          delBtn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            confirmDeleteFolder(folder, count);
+          });
+
+          const emojiEl = document.createElement("div");
+          emojiEl.className = "folder-emoji";
+          emojiEl.textContent = folder.icon || "📁";
+
+          const nameEl = document.createElement("div");
+          nameEl.className = "folder-name";
+          nameEl.textContent = folder.name;
+
+          const countEl = document.createElement("div");
+          countEl.className = "folder-count";
+          countEl.textContent = `${count} 件のメモ`;
+
+          card.append(pinBtn, delBtn, emojiEl, nameEl, countEl);
+          grid.appendChild(card);
+        }
+      }
+
+      function renderSearchResults(q) {
+        const box = $("searchResultsBox");
+        box.textContent = "";
+        const area = getActiveAreaObj();
+        if (!area) return;
+
+        const folderMap = new Map(area.folders.map((f) => [f.id, f]));
+        const matchedDocs = area.docs.filter((d) => {
+          const f = folderMap.get(d.folderId);
+          const hay = [
+            d.title,
+            d.body,
+            f ? f.name : "",
+            ...(d.fields || []).map((fl) => `${fl.label} ${fl.secret ? "" : fl.value}`)
+          ].join("\n").toLowerCase();
+          return hay.includes(q);
+        });
+
+        const matchedFolders = area.folders.filter((f) => f.name.toLowerCase().includes(q));
+
+        if (matchedFolders.length === 0 && matchedDocs.length === 0) {
+          const empty = document.createElement("div");
+          empty.className = "empty-state";
+          empty.textContent = `「${searchQuery}」に一致するフォルダやメモはありません。`;
+          box.appendChild(empty);
+          return;
+        }
+
+        for (const f of matchedFolders) {
+          const row = document.createElement("div");
+          row.className = "doc-card";
+          row.addEventListener("click", () => {
+            currentFolderId = f.id;
+            renderAppScreen();
+          });
+          const main = document.createElement("div");
+          main.className = "doc-card-main";
+          const t = document.createElement("div");
+          t.className = "doc-card-title";
+          t.textContent = `${f.icon} ${f.name}（フォルダ）`;
+          main.appendChild(t);
+          row.appendChild(main);
+          box.appendChild(row);
+        }
+
+        for (const d of matchedDocs) {
+          const f = folderMap.get(d.folderId);
+          const card = createDocCardElement(d, f ? `${f.icon} ${f.name}` : "");
+          box.appendChild(card);
+        }
+      }
+
+      function renderFolderView() {
+        const area = getActiveAreaObj();
+        const folder = area.folders.find((f) => f.id === currentFolderId);
+        if (!folder) return;
+
+        $("currentFolderEmoji").textContent = folder.icon || "📁";
+        $("currentFolderTitle").textContent = folder.name;
+        $("btnNewDoc").className = "btn btn-sm " + (activeArea === "vault" ? "btn-purple" : "btn-cyan");
+
+        const listEl = $("docList");
+        listEl.textContent = "";
+        const docs = area.docs
+          .filter((d) => d.folderId === currentFolderId)
+          .slice()
+          .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+
+        if (docs.length === 0) {
+          const empty = document.createElement("div");
+          empty.className = "empty-state";
+          empty.textContent = "このフォルダにはまだメモがありません。「＋ 新しいメモ」から追加しよう！";
+          listEl.appendChild(empty);
+          return;
+        }
+
+        for (const doc of docs) {
+          listEl.appendChild(createDocCardElement(doc));
+        }
+      }
+
+      function createDocCardElement(doc, folderBadge = "") {
+        const card = document.createElement("div");
+        card.className = "doc-card";
+        card.addEventListener("click", () => openDocViewModal(doc.id));
+
+        const main = document.createElement("div");
+        main.className = "doc-card-main";
+
+        const titleEl = document.createElement("div");
+        titleEl.className = "doc-card-title";
+        titleEl.textContent = doc.title;
+
+        const prevEl = document.createElement("div");
+        prevEl.className = "doc-card-preview";
+        const bodyOneLine = (doc.body || "").replace(/\s+/g, " ").trim();
+        prevEl.textContent = bodyOneLine || (doc.fields && doc.fields.length ? `登録項目 ${doc.fields.length}件` : "（本文なし）");
+
+        const metaEl = document.createElement("div");
+        metaEl.className = "doc-card-meta";
+        const parts = [];
+        if (folderBadge) parts.push(folderBadge);
+        if (doc.fields && doc.fields.length > 0) parts.push(`🔑 項目×${doc.fields.length}`);
+        if (doc.updatedAt) parts.push(`更新: ${formatDate(doc.updatedAt)}`);
+        metaEl.textContent = parts.join("  •  ");
+
+        main.append(titleEl, prevEl, metaEl);
+        card.appendChild(main);
+        return card;
+      }
+
+      // モーダル操作
+      function openModal(id) { $(id).classList.remove("hidden"); }
+      function closeModal(id) { $(id).classList.add("hidden"); }
+
+      function openConfirm(title, message, onOk) {
+        $("confirmTitle").textContent = title;
+        $("confirmMessage").textContent = message;
+        confirmCallback = onOk;
+        openModal("modalConfirm");
+      }
+
+      // フォルダ作成・編集・削除
+      function renderEmojiPicker() {
+        const wrap = $("emojiPicker");
+        wrap.textContent = "";
+        for (const em of EMOJI_CHOICES) {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "emoji-opt" + (selectedEmoji === em ? " selected" : "");
+          btn.textContent = em;
+          btn.addEventListener("click", () => {
+            selectedEmoji = em;
+            renderEmojiPicker();
+          });
+          wrap.appendChild(btn);
+        }
+      }
+
+      function openFolderModal(folder = null) {
+        editingFolderId = folder ? folder.id : null;
+        selectedEmoji = folder ? folder.icon : (activeArea === "vault" ? "🔑" : "📁");
+        $("modalFolderTitle").textContent = folder ? "✏️ フォルダを編集" : "📁 新しいフォルダを作成";
+        $("folderNameInput").value = folder ? folder.name : "";
+        $("folderModalErr").classList.add("hidden");
+        renderEmojiPicker();
+        openModal("modalFolder");
+        setTimeout(() => $("folderNameInput").focus(), 40);
+      }
+
+      async function saveFolderFromModal() {
+        const name = $("folderNameInput").value.trim();
+        if (!name) {
+          $("folderModalErr").textContent = "フォルダ名を入力してください。";
+          $("folderModalErr").classList.remove("hidden");
+          return;
+        }
+        const area = getActiveAreaObj();
+        if (!area) return;
+
+        if (editingFolderId) {
+          const target = area.folders.find((f) => f.id === editingFolderId);
+          if (target) {
+            target.name = name.slice(0, 40);
+            target.icon = selectedEmoji;
+          }
+        } else {
+          area.folders.push({
+            id: makeId("fld"),
+            name: name.slice(0, 40),
+            icon: selectedEmoji,
+            pinned: false,
+            createdAt: Date.now()
+          });
+        }
+
+        if (activeArea === "normal") saveNormalLocalAndSync();
+        else await saveVaultLocalAndSync();
+
+        resetAutoLockTimer();
+        closeModal("modalFolder");
+        renderAppScreen();
+        showToast(editingFolderId ? "フォルダを更新しました" : "フォルダを作成しました");
+      }
+
+      function confirmDeleteFolder(folder, docCount) {
+        openConfirm(
+          "フォルダを削除しますか？",
+          `「${folder.icon} ${folder.name}」を削除します。中に入っているメモ（${docCount}件）もすべて削除され、元に戻せません。`,
+          async () => {
+            const area = getActiveAreaObj();
+            if (!area) return;
+            area.folders = area.folders.filter((f) => f.id !== folder.id);
+            area.docs = area.docs.filter((d) => d.folderId !== folder.id);
+            if (currentFolderId === folder.id) currentFolderId = null;
+
+            if (activeArea === "normal") saveNormalLocalAndSync();
+            else await saveVaultLocalAndSync();
+
+            resetAutoLockTimer();
+            renderAppScreen();
+            showToast("フォルダを削除しました");
+          }
+        );
+      }
+
+      // ドキュメント閲覧・作成・編集・削除
+      function openDocViewModal(docId) {
+        const area = getActiveAreaObj();
+        const doc = area && area.docs.find((d) => d.id === docId);
+        if (!doc) return;
+        viewingDocId = doc.id;
+        resetAutoLockTimer();
+
+        $("docViewTitle").textContent = doc.title;
+        $("docViewBody").textContent = doc.body || "（本文なし）";
+        $("docViewDate").textContent = `作成: ${formatDate(doc.createdAt)}  ／  最終更新: ${formatDate(doc.updatedAt)}`;
+
+        const fieldsWrap = $("docViewFieldsWrap");
+        const fieldsList = $("docViewFieldsList");
+        fieldsList.textContent = "";
+
+        if (doc.fields && doc.fields.length > 0) {
+          fieldsWrap.classList.remove("hidden");
+          for (const fl of doc.fields) {
+            const row = document.createElement("div");
+            row.className = "secret-field-row";
+
+            const info = document.createElement("div");
+            info.className = "secret-field-info";
+
+            const lbl = document.createElement("div");
+            lbl.className = "secret-field-label";
+            lbl.textContent = fl.label || "項目";
+
+            const val = document.createElement("div");
+            val.className = "secret-field-val";
+            let revealed = !fl.secret;
+            val.textContent = revealed ? fl.value : "••••••••••••";
+
+            info.append(lbl, val);
+
+            const btns = document.createElement("div");
+            btns.style.display = "flex";
+            btns.style.gap = "6px";
+            btns.style.flexShrink = "0";
+
+            if (fl.secret) {
+              const eyeBtn = document.createElement("button");
+              eyeBtn.type = "button";
+              eyeBtn.className = "btn btn-ghost btn-sm";
+              eyeBtn.textContent = "👁️";
+              eyeBtn.addEventListener("click", () => {
+                revealed = !revealed;
+                val.textContent = revealed ? fl.value : "••••••••••••";
+                resetAutoLockTimer();
+              });
+              btns.appendChild(eyeBtn);
+            }
+
+            const copyBtn = document.createElement("button");
+            copyBtn.type = "button";
+            copyBtn.className = "btn btn-cyan btn-sm";
+            copyBtn.textContent = "📋";
+            copyBtn.addEventListener("click", () => copyText(fl.value, fl.label || "項目"));
+            btns.appendChild(copyBtn);
+
+            row.append(info, btns);
+            fieldsList.appendChild(row);
+          }
+        } else {
+          fieldsWrap.classList.add("hidden");
+        }
+
+        openModal("modalDocView");
+      }
+
+      async function copyText(text, label = "内容") {
+        if (!text) {
+          showToast("コピーする内容が空です");
+          return;
+        }
+        try {
+          await navigator.clipboard.writeText(text);
+          showToast(`📋 ${label}をコピーしました`);
+          resetAutoLockTimer();
+        } catch (e) {
+          showToast("クリップボードへのコピーに失敗しました");
+        }
+      }
+
+      function renderEditFieldsList() {
+        const wrap = $("docEditFieldsList");
+        wrap.textContent = "";
+        editFieldsBuffer.forEach((fl, idx) => {
+          const row = document.createElement("div");
+          row.className = "edit-field-row";
+
+          const inpLabel = document.createElement("input");
+          inpLabel.type = "text";
+          inpLabel.className = "inp";
+          inpLabel.placeholder = "項目名 (例: ID, PW)";
+          inpLabel.maxLength = 40;
+          inpLabel.value = fl.label;
+          inpLabel.addEventListener("input", (e) => { fl.label = e.target.value; });
+
+          const inpVal = document.createElement("input");
+          inpVal.type = "text";
+          inpVal.className = "inp";
+          inpVal.placeholder = "値";
+          inpVal.maxLength = 500;
+          inpVal.value = fl.value;
+          inpVal.addEventListener("input", (e) => { fl.value = e.target.value; });
+
+          const secLabel = document.createElement("label");
+          secLabel.style.display = "inline-flex";
+          secLabel.style.alignItems = "center";
+          secLabel.style.gap = "4px";
+          secLabel.style.fontSize = "0.76rem";
+          secLabel.style.cursor = "pointer";
+          const cb = document.createElement("input");
+          cb.type = "checkbox";
+          cb.checked = !!fl.secret;
+          cb.addEventListener("change", (e) => { fl.secret = e.target.checked; });
+          const span = document.createElement("span");
+          span.textContent = "隠す";
+          secLabel.append(cb, span);
+
+          const delBtn = document.createElement("button");
+          delBtn.type = "button";
+          delBtn.className = "btn btn-danger btn-sm";
+          delBtn.textContent = "✕";
+          delBtn.addEventListener("click", () => {
+            editFieldsBuffer.splice(idx, 1);
+            renderEditFieldsList();
+          });
+
+          row.append(inpLabel, inpVal, secLabel, delBtn);
+          wrap.appendChild(row);
+        });
+      }
+
+      function openDocEditModal(doc = null) {
+        editingDocId = doc ? doc.id : null;
+        $("docEditModalTitle").textContent = doc ? "✏️ メモを編集" : "📝 新しいメモ";
+        $("docTitleInput").value = doc ? doc.title : "";
+        $("docBodyInput").value = doc ? doc.body : "";
+        editFieldsBuffer = doc && Array.isArray(doc.fields)
+          ? doc.fields.map((fl) => ({ label: fl.label, value: fl.value, secret: !!fl.secret }))
+          : [];
+        $("docEditErr").classList.add("hidden");
+        renderEditFieldsList();
+        openModal("modalDocEdit");
+        setTimeout(() => $("docTitleInput").focus(), 40);
+      }
+
+      async function saveDocFromModal() {
+        const title = $("docTitleInput").value.trim();
+        const body = $("docBodyInput").value;
+        const fields = editFieldsBuffer
+          .map((fl) => ({
+            label: String(fl.label || "").trim().slice(0, 40),
+            value: String(fl.value || "").slice(0, 500),
+            secret: !!fl.secret
+          }))
+          .filter((fl) => fl.label || fl.value);
+
+        if (!title) {
+          $("docEditErr").textContent = "タイトルを入力してください。";
+          $("docEditErr").classList.remove("hidden");
+          return;
+        }
+
+        const area = getActiveAreaObj();
+        if (!area || !currentFolderId) return;
+
+        const now = Date.now();
+        if (editingDocId) {
+          const target = area.docs.find((d) => d.id === editingDocId);
+          if (target) {
+            target.title = title.slice(0, 80);
+            target.body = body.slice(0, 20000);
+            target.fields = fields;
+            target.updatedAt = now;
+          }
+        } else {
+          area.docs.push({
+            id: makeId("doc"),
+            folderId: currentFolderId,
+            title: title.slice(0, 80),
+            body: body.slice(0, 20000),
+            fields,
+            createdAt: now,
+            updatedAt: now
+          });
+        }
+
+        if (activeArea === "normal") saveNormalLocalAndSync();
+        else await saveVaultLocalAndSync();
+
+        resetAutoLockTimer();
+        closeModal("modalDocEdit");
+        renderAppScreen();
+        showToast(editingDocId ? "メモを更新しました" : "メモを保存しました");
+      }
+
+      function confirmDeleteDoc(docId) {
+        const area = getActiveAreaObj();
+        const doc = area && area.docs.find((d) => d.id === docId);
+        if (!doc) return;
+        openConfirm(
+          "メモを削除しますか？",
+          `「${doc.title}」を削除します。この操作は元に戻せません。`,
+          async () => {
+            area.docs = area.docs.filter((d) => d.id !== doc.id);
+            if (activeArea === "normal") saveNormalLocalAndSync();
+            else await saveVaultLocalAndSync();
+            closeModal("modalDocView");
+            resetAutoLockTimer();
+            renderAppScreen();
+            showToast("メモを削除しました");
+          }
+        );
+      }
+
+      // 初回セットアップ・ロック解除・パスワード変更
+      async function completeInitialSetup() {
+        const pw1 = $("setupPw").value;
+        const pw2 = $("setupPwConfirm").value;
+        const hint = $("setupHint").value.trim().slice(0, 80);
+        const errEl = $("setupError");
+        errEl.classList.add("hidden");
+
+        if (pw1.length < 4) {
+          errEl.textContent = "パスワードは4文字以上で設定してください。";
+          errEl.classList.remove("hidden");
+          return;
+        }
+        if (pw1 !== pw2) {
+          errEl.textContent = "確認用パスワードが一致しません。";
+          errEl.classList.remove("hidden");
+          return;
+        }
+
+        try {
+          $("btnCompleteSetup").disabled = true;
+          const salt = crypto.getRandomValues(new Uint8Array(16));
+          const key = await deriveAesKey(pw1, salt);
+          const saltB64 = bufToB64(salt);
+          const initialVault = { folders: [], docs: [] };
+          const env = await encryptVaultWithKey(initialVault, key, saltB64, hint);
+
+          normalData = { setupDone: true, folders: [], docs: [], updatedAt: Date.now() };
+          vaultEnvelope = env;
+          vaultPlain = initialVault;
+          sessionCryptoKey = key;
+          sessionSaltB64 = saltB64;
+
+          localStorage.setItem(STORAGE_NORMAL_KEY, JSON.stringify(normalData));
+          localStorage.setItem(STORAGE_VAULT_KEY, JSON.stringify(vaultEnvelope));
+
+          $("setupPw").value = "";
+          $("setupPwConfirm").value = "";
+          $("setupHint").value = "";
+
+          if (syncCode && fbDb) pushToFirestore();
+          resetAutoLockTimer();
+          renderAppScreen();
+          showToast("🎉 セットアップが完了しました！");
+        } catch (e) {
+          errEl.textContent = e.message || "暗号化の初期化に失敗しました。";
+          errEl.classList.remove("hidden");
+        } finally {
+          $("btnCompleteSetup").disabled = false;
+        }
+      }
+
+      async function handleUnlockVault() {
+        const pw = $("unlockPwInput").value;
+        const errEl = $("unlockError");
+        errEl.classList.add("hidden");
+
+        if (!pw || !vaultEnvelope) {
+          errEl.textContent = "パスワードを入力してください。";
+          errEl.classList.remove("hidden");
+          return;
+        }
+
+        try {
+          $("btnUnlockVault").disabled = true;
+          const { key, data } = await decryptVaultWithPassword(vaultEnvelope, pw);
+          sessionCryptoKey = key;
+          sessionSaltB64 = vaultEnvelope.salt;
+          vaultPlain = data;
+          $("unlockPwInput").value = "";
+          resetAutoLockTimer();
+          renderAppScreen();
+          showToast("🔓 鍵付きメモを解除しました");
+        } catch (e) {
+          errEl.textContent = "パスワードが正しくありません。";
+          errEl.classList.remove("hidden");
+        } finally {
+          $("btnUnlockVault").disabled = false;
+        }
+      }
+
+      async function handleChangePassword() {
+        const oldPw = $("chgOldPw").value;
+        const newPw = $("chgNewPw").value;
+        const newHint = $("chgNewHint").value.trim().slice(0, 80);
+        const msgEl = $("chgPwMsg");
+        msgEl.className = "";
+        msgEl.classList.add("hidden");
+
+        if (!oldPw || newPw.length < 4) {
+          msgEl.textContent = "現在のパスワードと、4文字以上の新しいパスワードを入力してください。";
+          msgEl.className = "msg-error";
+          return;
+        }
+
+        try {
+          $("btnChangePw").disabled = true;
+          const { data } = await decryptVaultWithPassword(vaultEnvelope, oldPw);
+          const newSalt = crypto.getRandomValues(new Uint8Array(16));
+          const newKey = await deriveAesKey(newPw, newSalt);
+          const newSaltB64 = bufToB64(newSalt);
+          const newEnv = await encryptVaultWithKey(data, newKey, newSaltB64, newHint);
+
+          vaultEnvelope = newEnv;
+          vaultPlain = data;
+          sessionCryptoKey = newKey;
+          sessionSaltB64 = newSaltB64;
+
+          localStorage.setItem(STORAGE_VAULT_KEY, JSON.stringify(vaultEnvelope));
+          if (syncCode && fbDb) await pushToFirestore();
+
+          $("chgOldPw").value = "";
+          $("chgNewPw").value = "";
+          msgEl.textContent = "✅ パスワードを変更し、全データを再暗号化しました！";
+          msgEl.className = "msg-ok";
+          resetAutoLockTimer();
+        } catch (e) {
+          msgEl.textContent = "現在のパスワードが正しくありません。";
+          msgEl.className = "msg-error";
+        } finally {
+          $("btnChangePw").disabled = false;
+        }
+      }
+
+      // バックアップ JSON 書き出し・読み込み
+      function exportBackupJson() {
+        const payload = {
+          app: "LOCKER_MEMO",
+          version: 1,
+          exportedAt: Date.now(),
+          normalData,
+          vaultEnvelope
+        };
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        const now = new Date();
+        const dateTag = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, "0")}${String(now.getDate()).padStart(2, "0")}`;
+        a.href = url;
+        a.download = `locker-memo-backup-${dateTag}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast("💾 バックアップファイルを書き出しました");
+      }
+
+      function importBackupJsonFile(file, fromSetup = false) {
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = safeJsonParse(String(reader.result));
+            if (!parsed || parsed.app !== "LOCKER_MEMO" || !parsed.normalData || !parsed.vaultEnvelope) {
+              throw new Error("LOCKER MEMOのバックアップファイル形式ではありません");
+            }
+            const nextNormal = sanitizeAreaData(parsed.normalData, true);
+            nextNormal.setupDone = true;
+            const nextVault = sanitizeVaultEnvelope(parsed.vaultEnvelope);
+            if (!nextVault) throw new Error("暗号化データの形式が正しくありません");
+
+            normalData = nextNormal;
+            vaultEnvelope = nextVault;
+            lockVault(false);
+
+            localStorage.setItem(STORAGE_NORMAL_KEY, JSON.stringify(normalData));
+            localStorage.setItem(STORAGE_VAULT_KEY, JSON.stringify(vaultEnvelope));
+            if (syncCode && fbDb) pushToFirestore();
+
+            closeModal("modalSync");
+            renderAppScreen();
+            showToast(fromSetup ? "✅ バックアップを復元して開始しました！" : "✅ バックアップから復元しました！");
+          } catch (e) {
+            showToast("❌ 復元失敗: " + e.message);
+          }
+        };
+        reader.readAsText(file);
+      }
+
+      // イベント登録
+      function bindEvents() {
+        // パスワード表示切替
+        document.querySelectorAll("[data-toggle-pw]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const target = $(btn.dataset.togglePw);
+            if (!target) return;
+            target.type = target.type === "password" ? "text" : "password";
+          });
+        });
+
+        // モーダル閉じる
+        document.querySelectorAll("[data-close-modal]").forEach((btn) => {
+          btn.addEventListener("click", () => closeModal(btn.dataset.closeModal));
+        });
+        document.querySelectorAll(".modal-bg").forEach((bg) => {
+          bg.addEventListener("click", (e) => {
+            if (e.target === bg) bg.classList.add("hidden");
+          });
+        });
+
+        // 初回セットアップ
+        $("btnCompleteSetup").addEventListener("click", completeInitialSetup);
+        $("btnSetupCloudSync").addEventListener("click", () => {
+          setupCloudMode = true;
+          openSyncModal();
+        });
+        $("setupImportInput").addEventListener("change", (e) => {
+          const f = e.target.files && e.target.files[0];
+          if (f) importBackupJsonFile(f, true);
+          e.target.value = "";
+        });
+
+        // エリア切替
+        $("tabNormal").addEventListener("click", () => {
+          if (vaultPlain) lockVault(false);
+          activeArea = "normal";
+          currentFolderId = null;
+          searchQuery = "";
+          $("searchInput").value = "";
+          renderAppScreen();
+        });
+        $("tabVault").addEventListener("click", () => {
+          activeArea = "vault";
+          currentFolderId = null;
+          searchQuery = "";
+          $("searchInput").value = "";
+          renderAppScreen();
+        });
+
+        // ロック解除・ヒント・リセット
+        $("btnUnlockVault").addEventListener("click", handleUnlockVault);
+        $("unlockPwInput").addEventListener("keydown", (e) => {
+          if (e.key === "Enter") handleUnlockVault();
+        });
+        $("btnShowHint").addEventListener("click", () => {
+          const box = $("hintBox");
+          const hintText = vaultEnvelope && vaultEnvelope.hint ? vaultEnvelope.hint : "ヒントは設定されていません。";
+          box.textContent = `💡 ヒント：${hintText}`;
+          box.classList.remove("hidden");
+        });
+        $("btnManualLock").addEventListener("click", () => {
+          lockVault(true);
+          showToast("🔒 鍵付きメモをロックしました");
+        });
+        $("btnForgotVault").addEventListener("click", () => {
+          openConfirm(
+            "鍵付きメモを初期化しますか？",
+            "パスワードを忘れた場合、暗号化された鍵付きメモは復号できないため初期化する必要があります。普通のメモは消えません。本当に初期化して新しいパスワードを設定しますか？",
+            () => {
+              localStorage.removeItem(STORAGE_VAULT_KEY);
+              vaultEnvelope = null;
+              normalData.setupDone = false;
+              localStorage.setItem(STORAGE_NORMAL_KEY, JSON.stringify(normalData));
+              lockVault(true);
+            }
+          );
+        });
+
+        // フォルダ・検索・ドキュメント
+        $("btnNewFolder").addEventListener("click", () => openFolderModal(null));
+        $("btnSaveFolder").addEventListener("click", saveFolderFromModal);
+        $("folderNameInput").addEventListener("keydown", (e) => {
+          if (e.key === "Enter") saveFolderFromModal();
+        });
+        $("searchInput").addEventListener("input", (e) => {
+          searchQuery = e.target.value;
+          resetAutoLockTimer();
+          renderHomeView();
+        });
+        $("btnClearSearch").addEventListener("click", () => {
+          searchQuery = "";
+          $("searchInput").value = "";
+          renderHomeView();
+        });
+        $("btnBackHome").addEventListener("click", () => {
+          currentFolderId = null;
+          renderAppScreen();
+        });
+        $("btnRenameFolder").addEventListener("click", () => {
+          const area = getActiveAreaObj();
+          const folder = area && area.folders.find((f) => f.id === currentFolderId);
+          if (folder) openFolderModal(folder);
+        });
+        $("btnNewDoc").addEventListener("click", () => openDocEditModal(null));
+        $("btnAddDocField").addEventListener("click", () => {
+          editFieldsBuffer.push({ label: "", value: "", secret: true });
+          renderEditFieldsList();
+        });
+        $("btnSaveDoc").addEventListener("click", saveDocFromModal);
+        $("btnCopyDocBody").addEventListener("click", () => {
+          const area = getActiveAreaObj();
+          const doc = area && area.docs.find((d) => d.id === viewingDocId);
+          if (doc) copyText(doc.body, "メモ本文");
+        });
+        $("btnEditDocFromView").addEventListener("click", () => {
+          const area = getActiveAreaObj();
+          const doc = area && area.docs.find((d) => d.id === viewingDocId);
+          closeModal("modalDocView");
+          if (doc) openDocEditModal(doc);
+        });
+        $("btnDeleteDocFromView").addEventListener("click", () => {
+          if (viewingDocId) confirmDeleteDoc(viewingDocId);
+        });
+
+        // 確認モーダル
+        $("btnConfirmCancel").addEventListener("click", () => {
+          confirmCallback = null;
+          closeModal("modalConfirm");
+        });
+        $("btnConfirmOk").addEventListener("click", async () => {
+          const fn = confirmCallback;
+          confirmCallback = null;
+          closeModal("modalConfirm");
+          if (fn) await fn();
+        });
+
+        // 同期・バックアップモーダル
+        $("btnOpenSync").addEventListener("click", () => {
+          setupCloudMode = false;
+          openSyncModal();
+        });
+        $("btnConnectSync").addEventListener("click", () => {
+          if (!isFirebaseConfigured() || !fbDb) {
+            $("syncMsg").textContent = "Firebase設定が未入力のため、クラウド同期は使えません。";
+            return;
+          }
+          const code = $("syncCodeInput").value.trim();
+          if (!isValidSyncCode(code)) {
+            $("syncMsg").textContent = "半角英数字・ハイフン・アンダースコアで6〜32文字にしてください。";
+            return;
+          }
+          syncCode = code;
+          localStorage.setItem(STORAGE_SYNC_KEY, code);
+          startFirestoreListener(code, true);
+          $("syncMsg").textContent = `合言葉「${code}」で接続しました！`;
+        });
+        $("btnForcePull").addEventListener("click", async () => {
+          const code = $("syncCodeInput").value.trim() || syncCode;
+          if (!fbDb || !isValidSyncCode(code)) {
+            $("syncMsg").textContent = "有効な合言葉とFirebase設定が必要です。";
+            return;
+          }
+          try {
+            const snap = await getLockerDocRef(code).get();
+            if (snap.exists && snap.data().normalPayload) {
+              applyCloudPayload(snap.data());
+              $("syncMsg").textContent = "✅ クラウドから最新データを読み込みました！";
+              if (setupCloudMode) {
+                setupCloudMode = false;
+                closeModal("modalSync");
+              }
+            } else {
+              $("syncMsg").textContent = "クラウドにまだデータがありません。";
+            }
+          } catch (e) {
+            $("syncMsg").textContent = "❌ 読込エラー: " + e.message;
+          }
+        });
+        $("btnForcePush").addEventListener("click", async () => {
+          const code = $("syncCodeInput").value.trim() || syncCode;
+          if (!fbDb || !isValidSyncCode(code)) {
+            $("syncMsg").textContent = "有効な合言葉とFirebase設定が必要です。";
+            return;
+          }
+          syncCode = code;
+          localStorage.setItem(STORAGE_SYNC_KEY, code);
+          const ok = await pushToFirestore();
+          $("syncMsg").textContent = ok ? "✅ クラウドに保存しました！" : "❌ クラウド保存に失敗しました";
+        });
+        $("btnDisconnectSync").addEventListener("click", () => {
+          syncCode = "";
+          localStorage.removeItem(STORAGE_SYNC_KEY);
+          if (unsubFirestore) { unsubFirestore(); unsubFirestore = null; }
+          updateSyncStatusBadge(isFirebaseConfigured() ? "☁️ 未同期" : "☁️ ローカル保存", false);
+          $("syncMsg").textContent = "クラウド同期を解除しました。";
+        });
+        $("btnExportJson").addEventListener("click", exportBackupJson);
+        $("importJsonInput").addEventListener("change", (e) => {
+          const f = e.target.files && e.target.files[0];
+          if (f) importBackupJsonFile(f, false);
+          e.target.value = "";
+        });
+
+        // 再読み込み（PWAスタンドアロン起動時のキャッシュ回避更新）
+        function forceReloadApp() {
+          if (vaultPlain) lockVault(false);
+          try {
+            const url = new URL(window.location.href);
+            url.searchParams.set("_v", String(Date.now()));
+            window.location.replace(url.toString());
+          } catch (e) {
+            window.location.reload();
+          }
+        }
+        $("btnReloadApp").addEventListener("click", forceReloadApp);
+        $("btnReloadSetup").addEventListener("click", forceReloadApp);
+
+        // 設定モーダル
+        $("btnOpenSettings").addEventListener("click", () => {
+          $("prefAutoLock").value = String(prefs.autoLockMinutes);
+          $("prefBlurOnHide").checked = !!prefs.blurOnHide;
+          $("chgNewHint").value = vaultEnvelope ? vaultEnvelope.hint : "";
+          $("chgPwMsg").classList.add("hidden");
+          openModal("modalSettings");
+        });
+        $("prefAutoLock").addEventListener("change", (e) => {
+          prefs.autoLockMinutes = Number(e.target.value);
+          savePrefs();
+          resetAutoLockTimer();
+          showToast("自動ロック設定を保存しました");
+        });
+        $("prefBlurOnHide").addEventListener("change", (e) => {
+          prefs.blurOnHide = e.target.checked;
+          savePrefs();
+        });
+        $("btnChangePw").addEventListener("click", handleChangePassword);
+
+        // 閉じたら・別タブ/別アプリへ移ったら毎回ロック
+        function autoLockOnLeave() {
+          if (prefs.blurOnHide && vaultPlain) {
+            ["modalFolder", "modalDocView", "modalDocEdit", "modalConfirm"].forEach(closeModal);
+            lockVault(true);
+          }
+        }
+        document.addEventListener("visibilitychange", () => {
+          if (document.hidden) autoLockOnLeave();
+        });
+        window.addEventListener("pagehide", autoLockOnLeave);
+        $("btnDismissShield").addEventListener("click", () => {
+          $("privacyShield").classList.add("hidden");
+          resetAutoLockTimer();
+        });
+      }
+
+      function openSyncModal() {
+        $("syncCodeInput").value = syncCode;
+        $("firebaseNotConfiguredNotice").classList.toggle("hidden", isFirebaseConfigured());
+        $("syncMsg").textContent = syncCode ? `現在の合言葉: ${syncCode}` : "";
+        openModal("modalSync");
+      }
+
+      // 起動
+      loadFromLocal();
+      bindEvents();
+      initFirebase();
+      renderAppScreen();
+    })();
+  </script>
+</body>
+</html>
