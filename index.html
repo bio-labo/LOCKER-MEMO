@@ -647,6 +647,66 @@
       min-height: 80px;
     }
 
+    /* チェックリスト（閲覧・編集・一覧バッジ） */
+    .todo-view-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border);
+      margin-bottom: 8px;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .todo-view-row:hover {
+      border-color: rgba(34, 211, 238, 0.4);
+    }
+    .todo-view-row.done {
+      background: rgba(16, 185, 129, 0.09);
+      border-color: rgba(16, 185, 129, 0.35);
+    }
+    .todo-view-cb {
+      width: 20px;
+      height: 20px;
+      accent-color: var(--green);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .todo-view-text {
+      flex: 1;
+      font-size: 0.92rem;
+      word-break: break-word;
+    }
+    .todo-view-row.done .todo-view-text {
+      text-decoration: line-through;
+      color: var(--muted);
+    }
+    .todo-edit-row {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+    .doc-card.all-done {
+      border-color: rgba(16, 185, 129, 0.42);
+    }
+    .doc-done-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      font-size: 0.7rem;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.18);
+      border: 1px solid rgba(16, 185, 129, 0.45);
+      color: #6ee7b7;
+      flex-shrink: 0;
+    }
+
     /* プライバシーぼかしオーバーレイ */
     .privacy-shield {
       position: fixed;
@@ -882,6 +942,14 @@
         <div id="docViewFieldsList"></div>
       </div>
 
+      <div id="docViewTodosWrap" class="hidden" style="margin-bottom:14px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+          <span class="field-label" style="margin-bottom:0;">☑️ チェックリスト（タップで完了切替）</span>
+          <span id="docViewTodosProgress" style="font-size:0.76rem; font-weight:700; color:var(--cyan);"></span>
+        </div>
+        <div id="docViewTodosList"></div>
+      </div>
+
       <div id="docViewBodyWrap" style="margin-bottom:14px;">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
           <span class="field-label" style="margin-bottom:0;">📝 メモ内容</span>
@@ -921,6 +989,14 @@
           <button type="button" id="btnAddDocField" class="btn btn-ghost btn-sm">＋ 項目を追加</button>
         </div>
         <div id="docEditFieldsList"></div>
+      </div>
+
+      <div style="margin-bottom:12px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+          <label class="field-label" style="margin-bottom:0;">☑️ チェックリスト項目（任意）</label>
+          <button type="button" id="btnAddDocTodo" class="btn btn-ghost btn-sm">＋ チェック項目を追加</button>
+        </div>
+        <div id="docEditTodosList"></div>
       </div>
 
       <div style="margin-bottom:14px;">
@@ -1105,6 +1181,7 @@
       let viewingDocId = null;
       let editingDocId = null;
       let editFieldsBuffer = [];
+      let editTodosBuffer = [];
       let confirmCallback = null;
 
       let autoLockTimer = null;
@@ -1202,12 +1279,22 @@
                 });
               }
             }
+            const todos = [];
+            if (Array.isArray(d.todos)) {
+              for (const td of d.todos.slice(0, 50)) {
+                if (!td || typeof td !== "object") continue;
+                const txt = String(td.text || "").slice(0, 200);
+                if (!txt) continue;
+                todos.push({ text: txt, done: !!td.done });
+              }
+            }
             out.docs.push({
               id: d.id,
               folderId: d.folderId,
               title: String(d.title || "無題のメモ").slice(0, 80),
               body: String(d.body || "").slice(0, 20000),
               fields,
+              todos,
               createdAt: typeof d.createdAt === "number" ? d.createdAt : Date.now(),
               updatedAt: typeof d.updatedAt === "number" ? d.updatedAt : Date.now()
             });
@@ -1620,7 +1707,8 @@
             d.title,
             d.body,
             f ? f.name : "",
-            ...(d.fields || []).map((fl) => `${fl.label} ${fl.secret ? "" : fl.value}`)
+            ...(d.fields || []).map((fl) => `${fl.label} ${fl.secret ? "" : fl.value}`),
+            ...(d.todos || []).map((td) => td.text)
           ].join("\n").toLowerCase();
           return hay.includes(q);
         });
@@ -1689,31 +1777,53 @@
       }
 
       function createDocCardElement(doc, folderBadge = "") {
+        const todos = Array.isArray(doc.todos) ? doc.todos : [];
+        const totalTodos = todos.length;
+        const doneTodos = todos.filter((t) => t.done).length;
+        const isAllDone = totalTodos > 0 && doneTodos === totalTodos;
+
         const card = document.createElement("div");
-        card.className = "doc-card";
+        card.className = "doc-card" + (isAllDone ? " all-done" : "");
         card.addEventListener("click", () => openDocViewModal(doc.id));
 
         const main = document.createElement("div");
         main.className = "doc-card-main";
 
+        const titleRow = document.createElement("div");
+        titleRow.style.display = "flex";
+        titleRow.style.alignItems = "center";
+        titleRow.style.gap = "8px";
+
         const titleEl = document.createElement("div");
         titleEl.className = "doc-card-title";
         titleEl.textContent = doc.title;
+        titleRow.appendChild(titleEl);
+
+        if (isAllDone) {
+          const doneBadge = document.createElement("span");
+          doneBadge.className = "doc-done-badge";
+          doneBadge.textContent = "✅ 完了";
+          titleRow.appendChild(doneBadge);
+        }
 
         const prevEl = document.createElement("div");
         prevEl.className = "doc-card-preview";
         const bodyOneLine = (doc.body || "").replace(/\s+/g, " ").trim();
-        prevEl.textContent = bodyOneLine || (doc.fields && doc.fields.length ? `登録項目 ${doc.fields.length}件` : "（本文なし）");
+        const fallbackPrev = totalTodos > 0
+          ? `☑️ ${doneTodos}/${totalTodos} 完了`
+          : (doc.fields && doc.fields.length ? `登録項目 ${doc.fields.length}件` : "（本文なし）");
+        prevEl.textContent = bodyOneLine || fallbackPrev;
 
         const metaEl = document.createElement("div");
         metaEl.className = "doc-card-meta";
         const parts = [];
         if (folderBadge) parts.push(folderBadge);
+        if (totalTodos > 0) parts.push(`☑️ ${doneTodos}/${totalTodos}`);
         if (doc.fields && doc.fields.length > 0) parts.push(`🔑 項目×${doc.fields.length}`);
         if (doc.updatedAt) parts.push(`更新: ${formatDate(doc.updatedAt)}`);
         metaEl.textContent = parts.join("  •  ");
 
-        main.append(titleEl, prevEl, metaEl);
+        main.append(titleRow, prevEl, metaEl);
         card.appendChild(main);
         return card;
       }
@@ -1881,7 +1991,61 @@
           fieldsWrap.classList.add("hidden");
         }
 
+        renderDocViewTodos(doc);
+
         openModal("modalDocView");
+      }
+
+      function renderDocViewTodos(doc) {
+        const todosWrap = $("docViewTodosWrap");
+        const todosList = $("docViewTodosList");
+        const progressEl = $("docViewTodosProgress");
+        todosList.textContent = "";
+
+        const todos = Array.isArray(doc.todos) ? doc.todos : [];
+        if (todos.length === 0) {
+          todosWrap.classList.add("hidden");
+          return;
+        }
+        todosWrap.classList.remove("hidden");
+
+        const updateProgress = () => {
+          const doneCount = todos.filter((t) => t.done).length;
+          progressEl.textContent = doneCount === todos.length
+            ? `✅ ${doneCount} / ${todos.length} すべて完了！`
+            : `${doneCount} / ${todos.length} 完了`;
+          progressEl.style.color = doneCount === todos.length ? "#6ee7b7" : "var(--cyan)";
+        };
+        updateProgress();
+
+        todos.forEach((td) => {
+          const row = document.createElement("label");
+          row.className = "todo-view-row" + (td.done ? " done" : "");
+
+          const cb = document.createElement("input");
+          cb.type = "checkbox";
+          cb.className = "todo-view-cb";
+          cb.checked = !!td.done;
+
+          const txt = document.createElement("span");
+          txt.className = "todo-view-text";
+          txt.textContent = td.text;
+
+          cb.addEventListener("change", async () => {
+            td.done = cb.checked;
+            doc.updatedAt = Date.now();
+            row.classList.toggle("done", td.done);
+            updateProgress();
+            $("docViewDate").textContent = `作成: ${formatDate(doc.createdAt)}  ／  最終更新: ${formatDate(doc.updatedAt)}`;
+            if (activeArea === "normal") saveNormalLocalAndSync();
+            else await saveVaultLocalAndSync();
+            resetAutoLockTimer();
+            renderAppScreen();
+          });
+
+          row.append(cb, txt);
+          todosList.appendChild(row);
+        });
       }
 
       async function copyText(text, label = "内容") {
@@ -1949,6 +2113,50 @@
         });
       }
 
+      function renderEditTodosList() {
+        const wrap = $("docEditTodosList");
+        wrap.textContent = "";
+        editTodosBuffer.forEach((td, idx) => {
+          const row = document.createElement("div");
+          row.className = "todo-edit-row";
+
+          const cb = document.createElement("input");
+          cb.type = "checkbox";
+          cb.className = "todo-view-cb";
+          cb.checked = !!td.done;
+          cb.addEventListener("change", (e) => { td.done = e.target.checked; });
+
+          const inp = document.createElement("input");
+          inp.type = "text";
+          inp.className = "inp";
+          inp.placeholder = "やる事・持ち物など (例: 牛乳を買う)";
+          inp.maxLength = 200;
+          inp.value = td.text;
+          inp.addEventListener("input", (e) => { td.text = e.target.value; });
+          inp.addEventListener("keydown", (e) => {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              editTodosBuffer.push({ text: "", done: false });
+              renderEditTodosList();
+              const inputs = wrap.querySelectorAll("input[type='text']");
+              if (inputs.length) inputs[inputs.length - 1].focus();
+            }
+          });
+
+          const delBtn = document.createElement("button");
+          delBtn.type = "button";
+          delBtn.className = "btn btn-danger btn-sm";
+          delBtn.textContent = "✕";
+          delBtn.addEventListener("click", () => {
+            editTodosBuffer.splice(idx, 1);
+            renderEditTodosList();
+          });
+
+          row.append(cb, inp, delBtn);
+          wrap.appendChild(row);
+        });
+      }
+
       function openDocEditModal(doc = null) {
         editingDocId = doc ? doc.id : null;
         $("docEditModalTitle").textContent = doc ? "✏️ メモを編集" : "📝 新しいメモ";
@@ -1957,8 +2165,12 @@
         editFieldsBuffer = doc && Array.isArray(doc.fields)
           ? doc.fields.map((fl) => ({ label: fl.label, value: fl.value, secret: !!fl.secret }))
           : [];
+        editTodosBuffer = doc && Array.isArray(doc.todos)
+          ? doc.todos.map((td) => ({ text: td.text, done: !!td.done }))
+          : [];
         $("docEditErr").classList.add("hidden");
         renderEditFieldsList();
+        renderEditTodosList();
         openModal("modalDocEdit");
         setTimeout(() => $("docTitleInput").focus(), 40);
       }
@@ -1973,6 +2185,12 @@
             secret: !!fl.secret
           }))
           .filter((fl) => fl.label || fl.value);
+        const todos = editTodosBuffer
+          .map((td) => ({
+            text: String(td.text || "").trim().slice(0, 200),
+            done: !!td.done
+          }))
+          .filter((td) => td.text);
 
         if (!title) {
           $("docEditErr").textContent = "タイトルを入力してください。";
@@ -1990,6 +2208,7 @@
             target.title = title.slice(0, 80);
             target.body = body.slice(0, 20000);
             target.fields = fields;
+            target.todos = todos;
             target.updatedAt = now;
           }
         } else {
@@ -1999,6 +2218,7 @@
             title: title.slice(0, 80),
             body: body.slice(0, 20000),
             fields,
+            todos,
             createdAt: now,
             updatedAt: now
           });
@@ -2317,6 +2537,12 @@
         $("btnAddDocField").addEventListener("click", () => {
           editFieldsBuffer.push({ label: "", value: "", secret: true });
           renderEditFieldsList();
+        });
+        $("btnAddDocTodo").addEventListener("click", () => {
+          editTodosBuffer.push({ text: "", done: false });
+          renderEditTodosList();
+          const inputs = $("docEditTodosList").querySelectorAll("input[type='text']");
+          if (inputs.length) inputs[inputs.length - 1].focus();
         });
         $("btnSaveDoc").addEventListener("click", saveDocFromModal);
         $("btnCopyDocBody").addEventListener("click", () => {
